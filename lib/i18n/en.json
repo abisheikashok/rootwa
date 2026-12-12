@@ -1,0 +1,36 @@
+{
+  "payslip": {
+    "title": "My payslip",
+    "changed": "Your pay changed. Here is why.",
+    "notAdvice": "Explanation, not legal advice.",
+    "ask": "Ask about this line",
+    "otMismatch": "Overtime looks different from expected. Ask about it.",
+    "lines": {
+      "base_pay": "Base pay: your normal monthly pay.",
+      "overtime_pay": "Overtime: extra pay for hours beyond your normal hours.",
+      "health_insurance": "Health insurance: pays most of your doctor and hospital costs.",
+      "pension": "Pension: money for retirement. You may get some back when you leave Japan.",
+      "employment_insurance": "Employment insurance: support if you lose your job.",
+      "income_tax": "Income tax: tax to the national government on this month’s pay.",
+      "resident_tax": "Resident tax: tax to your city, based on last year’s income.",
+      "dorm_rent": "Dorm rent: money for your room, taken from your pay.",
+      "utilities": "Utilities: electricity, gas and water for your room.",
+      "meals": "Meals: food provided by the company.",
+      "other": "Other deductions: ask support staff what this is.",
+      "net_pay": "Take-home pay: the money paid into your bank account."
+    }
+  },
+  "checkin": {
+    "title": "Two-minute check-in",
+    "topics": { "pay": "My pay", "hours": "My working hours", "housing": "My housing", "supervisor": "My supervisor" },
+    "visibility": { "group_only": "Only the group trend", "staff": "Support staff", "manager": "My manager" },
+    "offerHelp": "Would you like support staff to help? Only they will see it.",
+    "helped": "Did this help?",
+    "thanks": "Thank you. Your answers help keep your workplace good."
+  },
+  "feed": {
+    "title": "What happened",
+    "actionDone": "Your {issue} feedback was acted on: “{note}”"
+  },
+  "common": { "free": "Free. No ID needed.", "send": "Send", "yes": "Yes", "no": "No" }
+}

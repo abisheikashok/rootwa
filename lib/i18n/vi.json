@@ -1,0 +1,37 @@
+{
+  "_status": "needs native-speaker check",
+  "payslip": {
+    "title": "Phiếu lương của tôi",
+    "changed": "Tiền lương của bạn đã thay đổi. Đây là lý do.",
+    "notAdvice": "Giải thích, không phải tư vấn pháp lý.",
+    "ask": "Hỏi về dòng này",
+    "otMismatch": "Tiền làm thêm giờ trông khác so với dự kiến. Hãy hỏi về nó.",
+    "lines": {
+      "base_pay": "Lương cơ bản: tiền lương hàng tháng bình thường của bạn.",
+      "overtime_pay": "Tiền làm thêm giờ: tiền thêm cho giờ làm việc ngoài giờ bình thường.",
+      "health_insurance": "Bảo hiểm y tế: chi trả hầu hết chi phí bác sĩ và bệnh viện của bạn.",
+      "pension": "Lương hưu: tiền cho khi nghỉ hưu. Bạn có thể nhận lại một phần khi rời Nhật Bản.",
+      "employment_insurance": "Bảo hiểm việc làm: hỗ trợ nếu bạn mất việc.",
+      "income_tax": "Thuế thu nhập: thuế cho chính phủ quốc gia trên tiền lương tháng này.",
+      "resident_tax": "Thuế cư trú: thuế cho thành phố của bạn, dựa trên thu nhập năm ngoái.",
+      "dorm_rent": "Tiền thuê ký túc xá: tiền cho phòng của bạn, trừ vào lương.",
+      "utilities": "Tiền điện nước: điện, ga và nước cho phòng của bạn.",
+      "meals": "Tiền ăn: bữa ăn do công ty cung cấp.",
+      "other": "Các khoản trừ khác: hỏi nhân viên hỗ trợ xem đây là gì.",
+      "net_pay": "Tiền nhận về: số tiền được chuyển vào tài khoản ngân hàng của bạn."
+    }
+  },
+  "checkin": {
+    "title": "Khảo sát 2 phút",
+    "topics": { "pay": "Tiền lương của tôi", "hours": "Giờ làm việc của tôi", "housing": "Chỗ ở của tôi", "supervisor": "Người quản lý của tôi" },
+    "visibility": { "group_only": "Chỉ xu hướng nhóm", "staff": "Nhân viên hỗ trợ", "manager": "Quản lý của tôi" },
+    "offerHelp": "Bạn có muốn nhân viên hỗ trợ giúp đỡ không? Chỉ họ mới thấy điều này.",
+    "helped": "Điều này có giúp ích không?",
+    "thanks": "Cảm ơn bạn. Câu trả lời của bạn giúp giữ nơi làm việc tốt đẹp."
+  },
+  "feed": {
+    "title": "Đã xảy ra chuyện gì",
+    "actionDone": "Phản hồi về {issue} của bạn đã được xử lý: “{note}”"
+  },
+  "common": { "free": "Miễn phí. Không cần giấy tờ tùy thân.", "send": "Gửi", "yes": "Có", "no": "Không" }
+}

@@ -1,0 +1,37 @@
+{
+  "_status": "needs native-speaker check",
+  "payslip": {
+    "title": "Slip gaji saya",
+    "changed": "Gaji Anda berubah. Inilah alasannya.",
+    "notAdvice": "Penjelasan, bukan nasihat hukum.",
+    "ask": "Tanya tentang baris ini",
+    "otMismatch": "Upah lembur terlihat berbeda dari yang diharapkan. Tanyakan tentang hal ini.",
+    "lines": {
+      "base_pay": "Gaji pokok: gaji bulanan normal Anda.",
+      "overtime_pay": "Upah lembur: bayaran tambahan untuk jam kerja di luar jam normal.",
+      "health_insurance": "Asuransi kesehatan: membayar sebagian besar biaya dokter dan rumah sakit Anda.",
+      "pension": "Pensiun: uang untuk masa pensiun. Anda mungkin mendapatkannya kembali saat meninggalkan Jepang.",
+      "employment_insurance": "Asuransi kerja: dukungan jika Anda kehilangan pekerjaan.",
+      "income_tax": "Pajak penghasilan: pajak kepada pemerintah nasional atas gaji bulan ini.",
+      "resident_tax": "Pajak penduduk: pajak kepada kota Anda, berdasarkan penghasilan tahun lalu.",
+      "dorm_rent": "Sewa asrama: uang untuk kamar Anda, dipotong dari gaji.",
+      "utilities": "Utilitas: listrik, gas dan air untuk kamar Anda.",
+      "meals": "Makanan: makanan yang disediakan perusahaan.",
+      "other": "Potongan lain: tanyakan kepada staf pendukung apa ini.",
+      "net_pay": "Gaji bersih: uang yang dibayarkan ke rekening bank Anda."
+    }
+  },
+  "checkin": {
+    "title": "Check-in dua menit",
+    "topics": { "pay": "Gaji saya", "hours": "Jam kerja saya", "housing": "Tempat tinggal saya", "supervisor": "Atasan saya" },
+    "visibility": { "group_only": "Hanya tren grup", "staff": "Staf pendukung", "manager": "Manajer saya" },
+    "offerHelp": "Apakah Anda ingin staf pendukung membantu? Hanya mereka yang akan melihatnya.",
+    "helped": "Apakah ini membantu?",
+    "thanks": "Terima kasih. Jawaban Anda membantu menjaga tempat kerja tetap baik."
+  },
+  "feed": {
+    "title": "Apa yang terjadi",
+    "actionDone": "Masukan Anda tentang {issue} telah ditindaklanjuti: “{note}”"
+  },
+  "common": { "free": "Gratis. Tidak perlu KTP.", "send": "Kirim", "yes": "Ya", "no": "Tidak" }
+}
