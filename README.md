@@ -1,6 +1,6 @@
 # Rootwa: Day 2 product build plan
 
-> **Live prototype — updated 2026-12-12** · See **§7.3 Implemented structure** for what ships, **§7.4 Auth** for logins, **docs/AUTH_SETUP.md** for Supabase steps, and **§12 Demo with logins** for the current demo script. The original Day-2 plan below is preserved as the spec.
+> **Live prototype — updated 2026-12-13** · See **§7.3 Implemented structure** for what ships, **§7.4 Auth** for logins, **docs/AUTH_SETUP.md** for Supabase steps, **§5.6 Payslip upload** for the newest feature, and **§12 Demo with logins** for the current demo script. The original Day-2 plan below is preserved as the spec.
 
 > **NextGen Hackacase 2026 · Case 01 "Beyond Borders" · Day 2 product hackathon (1 day)**
 
@@ -79,7 +79,7 @@ For the live prototype there are **real logins** via Supabase Auth (email + pass
 | Feature | What it does | Why (evidence) |
 |---|---|---|
 | **Language picker** | Vietnamese, Indonesian, Nepali, English; employer side in Japanese/English | 61% of employers of foreigners have Japanese-only materials (Exh. 6) |
-| **Payslip explainer** | This month’s payslip line by line in her language: base pay, overtime hours and pay, each deduction, net pay. Lines that changed are highlighted | Pay or overtime: 29% of recorded exits |
+| **Payslip explainer** | This month’s payslip line by line in her language: base pay, overtime hours and pay, each deduction, net pay. Lines that changed are highlighted. Earlier months can be opened with arrows or a month list | Pay or overtime: 29% of recorded exits |
 | **“Ask about this line”** | Tap a line to send a question to support staff | Confusion becomes a signal, not a resignation |
 | **Check-in (every two weeks)** | 4 questions, about 2 minutes: pay, hours, housing, supervisor. 1–5 face scale and an optional comment | Housing 17%, miscommunication 16% |
 | **Visibility choice per answer** | **Only the group trend** · **Support staff** · **My manager** | Honest answers need trust |
@@ -96,6 +96,8 @@ For the live prototype there are **real logins** via Supabase Auth (email + pass
 | **Visa-expiry reminders** | Workers whose permitted stay ends within 90 / 60 / 30 days (date only, no card image) |
 | **Team trends** | Average scores by topic, **only for groups of 5+ workers** |
 | **Hours saved** | Support records generated × 45 minutes (assumption) |
+| **Payslip upload** | Drop in PDF or image payslips, check what the AI read, save. Own workers only (§5.6) |
+| **Comment translation** | Shared comments are shown as written, with a machine translation. Screens in Japanese or English |
 
 ### 4.3 Support staff console
 
@@ -104,6 +106,8 @@ For the live prototype there are **real logins** via Supabase Auth (email + pass
 | **Shared issues inbox** | Answers workers shared with staff (or with manager), plus payslip questions |
 | **Staff risk list** | Same scoring as the employer list, but also counts answers shared only with staff |
 | **Support record** | One printable page per worker per period (check-ins, actions, visa date); saved as PDF via the browser. Format **to verify** |
+| **Payslip upload** | Same as the employer’s, for any worker |
+| **Comment translation** | Comments and payslip questions, in Japanese or English. Questions show which payslip month they are about |
 
 ### 4.4 Not in Day 2
 LINE integration (use a web link) · real payroll connectors · platform licensing (Phase 2) · campus module (Phase 2) · placement or job listings (needs a licence; never in Phase 1) · any worker payment (never).
@@ -121,12 +125,14 @@ LINE integration (use a web link) · real payroll connectors · platform licensi
 6. If a worker scores 1–2 with `group_only`, the app asks gently: “Would you like support staff to help? Only they will see it.”
 
 ### 5.2 Payslip explainer (rules, no AI for numbers)
-- Lines: `base_pay`, `overtime_pay` (with `overtime_hours`), `health_insurance`, `pension`, `employment_insurance`, `income_tax`, `resident_tax`, `dorm_rent`, `utilities`, `meals`, `other`, `net_pay`.
+- Always shown: `base_pay`, `overtime_pay` (with `overtime_hours` when known), `health_insurance`, `pension`, `employment_insurance`, `income_tax`, `resident_tax`, `dorm_rent`, `utilities`, `meals`, `other`, `net_pay`.
+- Shown only when this month or the compared month has an amount: `position_allowance`, `qualification_allowance`, `housing_allowance`, `family_allowance`, `commute_allowance`, `travel_reimbursement`, `child_support`, `savings`, `union_fee`, `year_end_refund`, `year_end_collection`, `other_adjustment`.
+- Each payslip is compared with the one saved before it. The screen says “Last month” only when that is the calendar month before; otherwise it names the month.
 - Each line has a fixed plain-language sentence per language, from `lib/i18n/<lang>.json`.
 - **Highlights:**
   - Net pay changed by more than 10% vs last month → banner “Your pay changed. Here is why.”
   - Any line changed by more than 10% → highlight it and show the difference in yen.
-  - `overtime_pay` differs from `overtime_hours × hourly_rate × OVERTIME_PREMIUM` by more than ¥500 → “Overtime looks different from expected. Ask about it.” (`OVERTIME_PREMIUM = 1.25` is a setting; legal rate **to verify**.)
+  - `overtime_pay` differs from `overtime_hours × hourly_rate × OVERTIME_PREMIUM` by more than ¥500 → “Overtime looks different from expected. Ask about it.” Skipped when the payslip does not show overtime hours. (`OVERTIME_PREMIUM = 1.25` is a setting; legal rate **to verify**.)
 - Every payslip screen shows **“Explanation, not legal advice.”**
 - Explanations, flags, scores and suggested actions come from fixed rules, not AI. AI is used in two places. Payslip upload (`/staff/payslips`, `/employer/[id]/payslips`) reads PDF or image payslips into a form that a person checks before saving. Translation: employer and staff screens show each shared comment or payslip question as written, with a machine translation (aiand.com, `app/api/translate`) underneath. `group_only` comments are never sent.
 
@@ -138,7 +144,7 @@ Signals from the last 6 weeks. The **employer list** uses only `manager` answers
 | Visible answer scored 1–2 | +3 per topic | that topic | ✓ | ✓ |
 | Visible answer dropped by 2+ since the previous one on that topic | +2 | that topic | ✓ | ✓ |
 | Net pay dropped more than 10% vs last month | +2 | pay | ✓ | ✓ |
-| Overtime pay mismatch | +2 | pay | ✓ | ✓ |
+| Overtime pay mismatch (needs overtime hours) | +2 | pay | ✓ | ✓ |
 | Overtime hours up more than 30% vs last month | +1 | hours | ✓ | ✓ |
 | No check-in for 28+ days | +2 | missed | ✓ | ✓ |
 | Visa expiry within 60 days, renewal not started | +2 | visa | ✓ | ✓ |
@@ -164,6 +170,19 @@ Every row also shows **replacement cost at risk: ¥0.6–1.2m** (employer estima
 ### 5.5 Hard rules from the case
 Workers and students never pay. No placement in Phase 1. Nothing depends on a partner’s funding, exclusivity or guaranteed purchases.
 
+### 5.6 Payslip upload (staff and employers, never workers)
+1. Open **Upload payslips** on the employer or staff screen (`/employer/[id]/payslips`, `/staff/payslips`).
+2. Add PDF, PNG, JPEG or WebP files. Each PDF page is read as one payslip (first 20 pages).
+3. The AI (aiand.com, `app/api/parse-payslip`) reads each page into a form. Images are resized in the browser; a PDF’s text is sent along with its page image. The app does not store the files.
+4. The worker is matched by employee number (社員No). Demo workers are 1024 (Linh) to 1038.
+5. A person checks every field: 支給, 控除, その他, 勤怠, pay date, pay month and take-home pay.
+6. If the lines do not add up to the printed take-home pay or to a printed total, the screen turns red and saving needs an extra tick.
+7. Saving replaces any payslip already stored for that worker and month. The worker sees it straight away.
+
+**Use sample payslip** loads Linh’s two fictional payslips (last month and this month) without the AI. Saving still needs a connection. The same two files are in `testdata/`, dated November and December 2026.
+
+Do not upload ID documents. Use fictional data only (see §8.2).
+
 ---
 
 ## 6. Tech stack (chosen for a 1-day build)
@@ -184,10 +203,13 @@ Not used: Prisma (Supabase does that job), a separate backend, native mobile app
 ## 7. Project setup
 
 ### 7.1 Create the app
+To run this repository, use `npm install` then `npm run dev`. The commands below are how it was first created.
+
 ```bash
 npx create-next-app@latest rootwa-app --ts --tailwind --app --eslint --use-npm
 cd rootwa-app
 npm install @supabase/supabase-js
+npm install pdfjs-dist                 # reads PDF payslips in the browser
 npx shadcn@latest init
 npx shadcn@latest add button card badge table tabs dialog textarea select
 ```
@@ -210,7 +232,9 @@ rootwa/
 ├─ middleware.ts               ← protects /worker, /employer, /staff, /admin → /auth/login
 ├─ supabase/
 │  ├─ (schema SQL)             ← kept in §8.3 of this README
-│  └─ auth-migration.sql       ← profiles + role-based RLS (see §8.5)
+│  ├─ auth-migration.sql       ← profiles + role-based RLS (see §8.5)
+│  └─ payslip-upload-migration.sql ← extra payslip fields, employee numbers (see §8.5)
+├─ testdata/                   ← two fictional sample payslips
 ├─ docs/
 │  └─ AUTH_SETUP.md            ← step-by-step Supabase Auth setup
 ├─ lib/
@@ -219,15 +243,26 @@ rootwa/
 │  ├─ auth.ts                  ← getProfile(), signOut(), homeForRole()
 │  ├─ role-guard.ts            ← guardRole() — enforces role + own-id checks
 │  ├─ payslip.ts               ← explain + highlight rules (5.2)
+│  ├─ payslip-fields.ts        ← payslip items, totals, AI instructions (5.6)
+│  ├─ file-pages.ts            ← PDF/image → page images, in the browser
+│  ├─ sample-payslips.ts       ← figures behind “Use sample payslip”
+│  ├─ console-i18n.ts          ← Japanese/English for employer and staff screens
 │  ├─ risk.ts                  ← scoring (5.3) + suggested action (5.4)
 │  ├─ config.ts                ← OVERTIME_PREMIUM, thresholds, demo ids
 │  ├─ i18n.ts                  ← t(lang, key, vars?)
 │  └─ i18n/en.json vi.json id.json ne.json ja.json
+├─ components/
+│  ├─ PayslipUpload.tsx        ← upload and review screen
+│  ├─ TranslatedComment.tsx    ← comment with machine translation
+│  └─ NudgeInbox.tsx           ← check-in reminder preview (admin)
 └─ app/
+   ├─ api/parse-payslip/route.ts ← AI reads one payslip page
+   ├─ api/translate/route.ts     ← AI translates one comment or question
    ├─ layout.tsx               ← Oswald header + AuthHeader (email/role + Log out)
    ├─ page.tsx                 ← role switcher (anon) / role banner + auto-redirect (authed)
    ├─ auth/login/page.tsx      ← login form (email + password, ?next= aware)
    ├─ auth/signup/page.tsx     ← signup + profile creation
+   ├─ employer/[id]/payslips/page.tsx, staff/payslips/page.tsx ← payslip upload
    ├─ worker/[id]/page.tsx + client.tsx  ← Payslip · Check-in · What happened (role-guarded)
    ├─ employer/[id]/page.tsx + client.tsx← At-risk · Visa · Team trends (role-guarded)
    ├─ staff/page.tsx + client.tsx        ← Inbox · Risk list (role-guarded)
@@ -288,6 +323,7 @@ export const DEMO = {
 - So `group_only` answers can **never** be read with a name, even by someone calling the API directly.
 - The views and functions run with the owner’s rights (`security definer`) so they can read the locked table. Supabase’s Security Advisor will warn about this; it is intentional here.
 - Without logins, the manager/staff split is enforced by the screens, not the database. Section 18 shows the policies to add with Supabase Auth.
+- **Known gap:** even with logins, ordinary tables such as `payslips` can still be read without logging in, by anyone who has the publishable key. Fine for fictional demo data; restrict these reads before any real payslip is saved.
 
 ### 8.3 Full SQL: `supabase/schema.sql`
 Open **Supabase → SQL Editor → New query**, paste everything below, click **Run**. It is safe to run again: it drops and rebuilds everything and reloads the demo data.
@@ -631,7 +667,9 @@ Then confirm the lock: `checkin_answers` has rows in the **Table Editor**, but `
 ### 8.5 Auth migration: `supabase/auth-migration.sql`
 Run this after §8.3 to add the `profiles` table and role-based policies. Follow `docs/AUTH_SETUP.md` step by step. Running §8.3 again drops and rebuilds the tables, so run the auth migration again afterwards.
 
-Then run `supabase/payslip-upload-migration.sql`, which adds the extra payslip fields, employee numbers and permission to save payslips.
+Then run `supabase/payslip-upload-migration.sql`, which adds the extra payslip fields, employee numbers and permission to save payslips. It is safe to run again, and must be run again whenever this file changes or §8.3 is rerun.
+
+The check-in reminder preview on `/admin` needs a `reminders` table and a `send_due_reminders` function. Their SQL is not in this repository yet.
 
 ---
 
@@ -640,7 +678,10 @@ Then run `supabase/payslip-upload-migration.sql`, which adds the extra payslip f
 | Screen action | Call |
 |---|---|
 | Load worker | `supabase.from("workers").select("*, teams(name), employers(name)").eq("id", id).single()` |
-| Payslips (this + last month) | `supabase.from("payslips").select("*").eq("worker_id", id).order("month", { ascending: false }).limit(2)` |
+| Payslips (all months, newest first) | `supabase.from("payslips").select("*").eq("worker_id", id).order("month", { ascending: false })` |
+| Read an uploaded page | `POST /api/parse-payslip` with `{ image, text }` (logged-in staff, admin or employer) |
+| Save a checked payslip | `supabase.from("payslips").upsert(row, { onConflict: "worker_id,month" })` (`net_pay` is calculated by the database) |
+| Translate a comment | `POST /api/translate` |
 | Ask about a line | `supabase.from("payslip_questions").insert({ payslip_id, worker_id, line_key, text })` |
 | Submit check-in | `supabase.rpc("submit_checkin", { p_worker: id, p_answers: [{ topic, score, comment, visibility }] })` |
 | Worker feed | `supabase.from("notifications").select("*").eq("worker_id", id).order("created_at", { ascending: false })` |
@@ -666,6 +707,7 @@ supabase.channel("feed")
 Fallback: refresh every 3 seconds.
 
 ### 9.1 `lib/risk.ts` (core logic)
+The original sketch. The file in `lib/` is current and follows §5.3.
 ```ts
 import { OVERTIME_PREMIUM, PAY_CHANGE_ALERT, MISSED_CHECKIN_DAYS } from "./config";
 
@@ -734,6 +776,7 @@ export function scoreWorker(p: {
 ```
 
 ### 9.2 `lib/i18n/en.json` (structure; copy for `vi`, `id`, `ne`, `ja`)
+An excerpt of the original sketch. The files in `lib/i18n/` are current.
 ```json
 {
   "payslip": {
@@ -782,7 +825,7 @@ Pension-refund and tax wording is general (**to verify**). Vietnamese, Indonesia
 |---|---|---|---|---|
 | H | `/` | All | Role switcher when logged out; role card and redirect when logged in | – |
 | W1 | `/worker/[id]` · header | Worker | Language picker; “Free. No ID needed.” | workers |
-| W2 | Payslip tab | Worker | Change banner, line-by-line text, changed lines highlighted with ±¥, “Ask about this line”, “Explanation, not legal advice” | payslips, payslip_questions |
+| W2 | Payslip tab | Worker | Month arrows and list, change banner, line-by-line text, changed lines highlighted with ±¥, “Ask about this line”, “Explanation, not legal advice” | payslips, payslip_questions |
 | W3 | Check-in tab | Worker | 4 topics × 5 faces, comment, visibility toggle per answer, help offer for low group-only scores, “Did this help?” | rpc submit_checkin, actions |
 | W4 | What happened tab | Worker | Notifications in her language | notifications |
 | E1 | `/employer/[id]` · At-risk | Manager | Rows sorted by points: level text + colour, reasons, one action, ¥0.6–1.2m, Mark done dialog | workers, payslips, manager_answers, checkin_activity, actions |
@@ -790,7 +833,8 @@ Pension-refund and tax wording is general (**to verify**). Vietnamese, Indonesia
 | E3 | Team trends tab | Manager | Topic averages per team; privacy message when empty | rpc team_trends |
 | S1 | `/staff` | Staff | Inbox (staff_answers + open questions), staff risk list, “Answer” and “Mark done” | staff_answers, payslip_questions |
 | S2 | `/staff/record/[workerId]` | Staff | Printable support record + Print button | several |
-| A1 | `/admin` | Admin | “Reset demo data” | rpc reset_demo |
+| U1 | `/employer/[id]/payslips`, `/staff/payslips` | Manager, Staff | File drop, sample button, review form, total checks, confirm and save | workers, payslips |
+| A1 | `/admin` | Admin | “Reset demo data”, check-in reminder preview | rpc reset_demo, send_due_reminders |
 
 **Design:** worker screens are mobile-first (large tap targets, one question per card); employer and staff screens are desktop. Never use colour alone: every risk badge says High / Medium / Low.
 
@@ -824,6 +868,8 @@ Before going on stage: **Admin → Reset demo data**. Open two windows side by s
 6. **Linh’s phone:** the notification appears in Vietnamese. Her next check-in will ask “Did this help?”
 7. **Staff console (logged in as `staff@demo.local`):** Linh’s dorm-rent question and Budi’s tax question are in the inbox. Open Linh’s **support record** and click Print.
 8. **Privacy proof:** Demo Care Home → Team trends shows “Not enough workers to show a trend privately.”
+
+**Optional payslip upload (after step 8, because it replaces Linh’s demo payslips):** as staff, open **Upload payslips**, drop in the two files from `testdata/`, confirm both are green and save. Linh’s take-home pay becomes ¥138,451, down from ¥162,338. If the AI or Wi-Fi is slow, use **Use sample payslip**. Reset the demo data afterwards.
 
 **Closing line:** “She got confused, we explained. She had a problem, she told us safely. The boss got one clear action, fixed it, and she saw it. That is how Rootwa keeps workers.”
 
@@ -870,7 +916,7 @@ Before going on stage: **Admin → Reset demo data**. Open two windows side by s
 |---|---|
 | Workers don’t answer | 2-minute check-in; payslip gives a monthly reason to open the app |
 | Managers don’t act | One action only; cost at risk shown; Mark done visible to the worker |
-| Payroll on paper or Excel | Later: CSV upload and manual entry by staff (demo uses seeded payslips) |
+| Payroll on paper or Excel | Staff or employers upload PDFs or photos and check them (§5.6) |
 | Re-identification in small teams | 5+ rule enforced in SQL |
 | Wrong pay explanation | Rules only; premium is a setting; “Explanation, not legal advice” |
 | Demo fails live | Reset button, backup video, test on the venue Wi-Fi |
@@ -907,6 +953,9 @@ Before going on stage: **Admin → Reset demo data**. Open two windows side by s
 | `Could not find the function ... in the schema cache` | Wrong argument names | Use exactly `p_worker`, `p_answers`, `p_issue`, `p_suggested`, `p_note`, `p_by`, `p_action`, `p_helped`, `p_employer` |
 | Security Advisor warns “security definer view” | Intentional (section 8.2) | Leave it for the demo; see section 18 |
 | Env variables undefined | `.env.local` not loaded | Restart `npm run dev`; on Vercel add the variables and redeploy |
+| Saving an uploaded payslip fails on a missing column | The upload migration is missing or old | Run `supabase/payslip-upload-migration.sql` again |
+| “The file could not be read automatically” | No `AI_API_KEY`, no connection, or the AI timed out | Check `.env.local` and restart, or type the figures in |
+| Saved payslip is not the one the worker sees first | A newer month exists | Check the pay month on the review screen |
 | Payslip months look wrong | Seed months are relative to the day you ran it | Run `select reset_demo();` again on demo day |
 
 ---
@@ -921,7 +970,7 @@ Before going on stage: **Admin → Reset demo data**. Open two windows side by s
     using (employer_id = (select employer_id from profiles where user_id = auth.uid() and role = 'manager'));
   ```
   Make `manager_answers` and `staff_answers` filter by the caller’s role, and **remove** `reset_demo` and its grant.
-- **LINE** login and messages; **CSV payroll upload**; a separate, access-controlled store for any records the support organization must hold (**to verify**), never in the worker app.
+- **LINE** login and messages; **payroll system connectors**; a separate, access-controlled store for any records the support organization must hold (**to verify**), never in the worker app.
 - Phase 2: platform licence for other support organizations; campus module.
 
 ---
