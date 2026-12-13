@@ -28,7 +28,7 @@ export default function AdminPage() {
   return (
     <div className="mx-auto max-w-xl px-4 py-8">
       <h1 className="font-oswald font-bold uppercase text-2xl tracking-wide">Admin</h1>
-      <p className="mt-1 text-sm text-[#5C5C5C]">Reset the demo database to its initial state.</p>
+      <p className="mt-1 text-sm text-[#5C5C5C]">Restores the sample history and clears what was added during a demo. Linh starts with no payslip. Companies, teams, workers and logins are kept.</p>
       <Card className="mt-6">
         <CardHeader><CardTitle className="text-base">Reset demo data</CardTitle></CardHeader>
         <CardContent className="space-y-3">
