@@ -170,6 +170,9 @@
       "Indonesia": "インドネシア",
       "Nepal": "ネパール"
     },
-    "markedDone": "{name}さんを対応済みにしました。本人に通知しました。"
+    "markedDone": "{name}さんを対応済みにしました。本人に通知しました。",
+    "translating": "翻訳中…",
+    "machineTranslation": "機械翻訳",
+    "translationFailed": "翻訳できませんでした。原文を表示しています。"
   }
 }

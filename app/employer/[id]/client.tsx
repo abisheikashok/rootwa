@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import LangSelect from "@/components/LangSelect";
+import TranslatedComment from "@/components/TranslatedComment";
 import { t } from "@/lib/i18n";
-import { useConsoleLang, teamLabel, reasonLabel } from "@/lib/console-i18n";
+import { useConsoleLang, teamLabel, reasonLabel, formatDate } from "@/lib/console-i18n";
 import type { Worker } from "@/lib/types";
 import { guardRole } from "@/lib/role-guard";
 
 type Tab = "atrisk" | "visa" | "trends";
 type ScoredWorker = ReturnType<typeof scoreWorker> & { worker: Worker; teamName: string };
+type Comment = { id: string; worker_id: string; topic: string; score: number; comment: string | null; created_at: string };
 type PayslipRow = { month: string; overtime_hours: number; overtime_pay: number; net_pay: number };
 
 export default function EmployerClient({ id }: { id: string }) {
@@ -30,6 +32,7 @@ export default function EmployerClient({ id }: { id: string }) {
   const [marking, setMarking] = useState(false);
   const [showLow, setShowLow] = useState(false);
   const [doneMessage, setDoneMessage] = useState<string | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
 
   const load = useCallback(async () => {
     const guard = await guardRole({ allowedRoles: ["employer","staff","admin"], urlId: id, idKind: "employer" });
@@ -46,13 +49,16 @@ export default function EmployerClient({ id }: { id: string }) {
       const teamMap = new Map<string, string>((ts ?? []).map((team: { id: string; name: string }) => [team.id, team.name]));
 
       const [{ data: answers }, { data: activities }, { data: acts }, { data: allPayslips }] = await Promise.all([
-        supabase.from("manager_answers").select("*").eq("employer_id", id),
+        supabase.from("manager_answers").select("*").eq("employer_id", id).order("created_at", { ascending: false }),
         supabase.from("checkin_activity").select("*"),
         supabase.from("actions").select("*").order("done_at", { ascending: false }),
         supabase.from("payslips").select("*").in("worker_id", wlist.length ? wlist.map((w) => w.id) : ["00000000-0000-0000-0000-000000000000"]).order("month", { ascending: false }),
       ]);
 
-      const answerList = (answers ?? []) as { worker_id: string; topic: string; score: number; created_at: string; comment: string | null }[];
+      const answerList = (answers ?? []) as Comment[];
+      // comments from the last 6 weeks, newest first ("My manager" answers only)
+      const since = Date.now() - 42 * 864e5;
+      setComments(answerList.filter((a) => a.comment && +new Date(a.created_at) > since));
       const activityMap = new Map<string, string>((activities ?? []).map((a: { worker_id: string; last_checkin_at: string }) => [a.worker_id, a.last_checkin_at]));
       const actionList = (acts ?? []) as { worker_id: string; issue_type: string; done_at: string; done_by: string | null; note: string | null }[];
       setActions(actionList);
@@ -155,6 +161,21 @@ export default function EmployerClient({ id }: { id: string }) {
     trendsByGroup.set(row.group_name, list);
   }
 
+  const commentsFor = (workerId: string) => {
+    const list = comments.filter((c) => c.worker_id === workerId).slice(0, 3);
+    if (list.length === 0) return null;
+    return (
+      <div className="mt-2 space-y-2">
+        {list.map((c) => (
+          <div key={c.id}>
+            <p className="text-xs text-[#5C5C5C]">{t(lang, `console.topic.${c.topic}`)} {c.score}/5 · {formatDate(lang, c.created_at)}</p>
+            <TranslatedComment kind="answer" id={c.id} text={c.comment!} lang={lang} />
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   const levelBadge = (level: string) => {
     if (level === "High") return "bg-[#E85D04] text-white border-[#E85D04]";
     if (level === "Medium") return "bg-amber-400 text-[#1A1A1A] border-amber-400";
@@ -213,6 +234,7 @@ export default function EmployerClient({ id }: { id: string }) {
                           {s.signals.map((signal, i) => <span key={i} className="text-xs bg-[#FFFAF2] border rounded-full px-2 py-0.5">{reasonLabel(lang, signal)}</span>)}
                         </div>
                       )}
+                      {commentsFor(s.worker.id)}
                       {s.issue && <p className="text-sm font-semibold mt-2">→ {t(lang, `console.action.${s.issue}`)}</p>}
                       <p className="text-xs text-[#5C5C5C] mt-1">{t(lang, "console.cost")}</p>
                       {doneNotes.length > 0 && <p className="text-xs text-green-700 mt-1">{t(lang, "console.done")} · {doneNotes[0].note ?? t(lang, "console.noNote")}</p>}
@@ -233,11 +255,14 @@ export default function EmployerClient({ id }: { id: string }) {
                 <div className="mt-2 space-y-2">
                   {doingFine.map((s) => (
                     <Card key={s.worker.id}>
-                      <CardContent className="p-3 flex items-center gap-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center gap-2">
                         <p className="text-sm font-medium">{s.worker.display_name} <span className="text-xs text-[#5C5C5C]">· {teamLabel(lang, s.teamName)}</span></p>
                         <Badge className={levelBadge(s.level)}>{t(lang, `console.level.${s.level}`)}</Badge>
                         {actionsByWorker.has(s.worker.id) && <span className="text-xs text-green-700">{t(lang, "console.done")} · {actionsByWorker.get(s.worker.id)![0].note ?? t(lang, "console.noNote")}</span>}
                         <span className="text-xs text-[#5C5C5C] ml-auto">{t(lang, "console.points", { n: String(s.points) })}</span>
+                        </div>
+                        {commentsFor(s.worker.id)}
                       </CardContent>
                     </Card>
                   ))}
