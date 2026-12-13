@@ -41,7 +41,7 @@ export default function AdminPage() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader><CardTitle className="text-base">Nudge Inbox</CardTitle></CardHeader>
+        <CardHeader><CardTitle className="text-base">Check-in reminders</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <NudgeInbox />
         </CardContent>
