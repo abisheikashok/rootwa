@@ -1,6 +1,6 @@
 # Rootwa: Day 2 product build plan
 
-> **Live prototype — updated 2026-12-13** · See **§7.3 Implemented structure** for what ships, **§7.4 Auth** for logins, **docs/AUTH_SETUP.md** for Supabase steps, **§5.6 Payslip upload** for the newest feature, and **§12 Demo with logins** for the current demo script. The original Day-2 plan below is preserved as the spec.
+> **Live prototype — updated 2026-12-13** · See **§7.3 Implemented structure** for what ships, **§7.4 Auth** for logins, **docs/AUTH_SETUP.md** for Supabase steps, **§5.6 Payslip upload** and **§5.7 Check-in reminders** for the newest features, and **§12 Demo with logins** for the current demo script. The original Day-2 plan below is preserved as the spec.
 
 > **NextGen Hackacase 2026 · Case 01 "Beyond Borders" · Day 2 product hackathon (1 day)**
 
@@ -78,7 +78,7 @@ For the live prototype there are **real logins** via Supabase Auth (email + pass
 
 | Feature | What it does | Why (evidence) |
 |---|---|---|
-| **Language picker** | Vietnamese, Indonesian, Nepali, English; employer side in Japanese/English | 61% of employers of foreigners have Japanese-only materials (Exh. 6) |
+| **Language picker** | Vietnamese, Indonesian, Nepali, English, Japanese, used on the payslip, check-in and updates tabs, including the check-in’s “Who can see this?”; employer side in Japanese/English | 61% of employers of foreigners have Japanese-only materials (Exh. 6) |
 | **Payslip explainer** | This month’s payslip line by line in her language: base pay, overtime hours and pay, each deduction, net pay. Lines that changed are highlighted. Earlier months can be opened with arrows or a month list | Pay or overtime: 29% of recorded exits |
 | **“Ask about this line”** | Tap a line to send a question to support staff | Confusion becomes a signal, not a resignation |
 | **Check-in (every two weeks)** | 4 questions, about 2 minutes: pay, hours, housing, supervisor. 1–5 face scale and an optional comment | Housing 17%, miscommunication 16% |
@@ -183,6 +183,13 @@ Workers and students never pay. No placement in Phase 1. Nothing depends on a pa
 
 Do not upload ID documents. Use fictional data only (see §8.2).
 
+### 5.7 Check-in reminders (simulated)
+No real messages are sent. **Check-in reminders** on `/admin` previews what a worker would see on their phone when the two-week check-in is due:
+- **Send reminders now** creates the messages for the demo.
+- The phone shows one worker’s messages in order, in their language; a dropdown switches workers. Linh is shown first if they have messages.
+- Up to three messages per check-in, each with a **Start check-in** button that opens the worker’s check-in tab.
+- **Reset demo data** clears the messages, so send them again after a reset.
+
 ---
 
 ## 6. Tech stack (chosen for a 1-day build)
@@ -254,7 +261,7 @@ rootwa/
 ├─ components/
 │  ├─ PayslipUpload.tsx        ← upload and review screen
 │  ├─ TranslatedComment.tsx    ← comment with machine translation
-│  └─ NudgeInbox.tsx           ← check-in reminder preview (admin)
+│  └─ NudgeInbox.tsx           ← phone preview of check-in reminders (admin, §5.7)
 └─ app/
    ├─ api/parse-payslip/route.ts ← AI reads one payslip page
    ├─ api/translate/route.ts     ← AI translates one comment or question
@@ -267,7 +274,7 @@ rootwa/
    ├─ employer/[id]/page.tsx + client.tsx← At-risk · Visa · Team trends (role-guarded)
    ├─ staff/page.tsx + client.tsx        ← Inbox · Risk list (role-guarded)
    ├─ staff/record/[workerId]/page.tsx + client.tsx ← printable support record
-   ├─ admin/page.tsx           ← Reset demo (admin-guarded)
+   ├─ admin/page.tsx           ← Reset demo + check-in reminders (admin-guarded)
    └─ error.tsx / worker/[id]/error.tsx  ← error boundaries
 ```
 
@@ -688,6 +695,8 @@ The check-in reminder preview on `/admin` needs a `reminders` table and a `send_
 | Submit check-in | `supabase.rpc("submit_checkin", { p_worker: id, p_answers: [{ topic, score, comment, visibility }] })` |
 | Worker feed | `supabase.from("notifications").select("*").eq("worker_id", id).order("created_at", { ascending: false })` |
 | “Did this help?” | `supabase.rpc("answer_helped", { p_action, p_helped })` |
+| Send reminders (demo) | `supabase.rpc("send_due_reminders", { p_demo: true })` |
+| Reminder preview | `supabase.from("reminders").select("id, seq, sent_at, workers(id, display_name, language)")` |
 | Change language | `supabase.from("workers").update({ language }).eq("id", id)` |
 | Employer workers | `supabase.from("workers").select("*").eq("employer_id", eid)` |
 | Employer answers | `supabase.from("manager_answers").select("*").eq("employer_id", eid)` |
@@ -836,7 +845,7 @@ Pension-refund and tax wording is general (**to verify**). Vietnamese, Indonesia
 | S1 | `/staff` | Staff | Inbox (staff_answers + open questions), staff risk list, “Answer” and “Mark done” | staff_answers, payslip_questions |
 | S2 | `/staff/record/[workerId]` | Staff | Printable support record + Print button | several |
 | U1 | `/employer/[id]/payslips`, `/staff/payslips` | Manager, Staff | File drop, sample button, review form, total checks, confirm and save | workers, payslips |
-| A1 | `/admin` | Admin | “Reset demo data”, check-in reminder preview | rpc reset_demo, send_due_reminders |
+| A1 | `/admin` | Admin | “Reset demo data”; check-in reminders shown as a phone conversation | rpc reset_demo, send_due_reminders |
 
 **Design:** worker screens are mobile-first (large tap targets, one question per card); employer and staff screens are desktop. Never use colour alone: every risk badge says High / Medium / Low.
 
@@ -844,6 +853,7 @@ Pension-refund and tax wording is general (**to verify**). Vietnamese, Indonesia
 
 ## 11. Demo data (all fictional)
 Loaded when §8.3 is run, and reloaded by **Reset demo data**, with one difference: after a reset Linh has no payslips until they are uploaded.
+A reset also clears payslips added by upload, questions asked and check-ins made during a demo, Mark done actions, notifications, support records and reminders. It needs `supabase/reset-demo-migration.sql` (§8.5).
 
 | Who | Situation | What it demonstrates |
 |---|---|---|
@@ -872,6 +882,8 @@ Before going on stage: **Admin → Reset demo data**. Open two windows side by s
 7. **Linh’s phone:** the notification appears in Vietnamese. Her next check-in will ask “Did this help?”
 8. **Staff console:** Linh’s overtime question and Budi’s tax question are in the inbox. Open Linh’s **support record** and click Print.
 9. **Privacy proof:** Demo Care Home → Team trends shows “Not enough workers to show a trend privately.”
+
+**Optional:** as admin, press **Send reminders now** to show the message Linh would get on their phone every two weeks.
 
 **Closing line:** “She got confused, we explained. She had a problem, she told us safely. The boss got one clear action, fixed it, and she saw it. That is how Rootwa keeps workers.”
 
@@ -958,6 +970,8 @@ Before going on stage: **Admin → Reset demo data**. Open two windows side by s
 | Saving an uploaded payslip fails on a missing column | The upload migration is missing or old | Run `supabase/payslip-upload-migration.sql` again |
 | “The file could not be read automatically” | No `AI_API_KEY`, no connection, or the AI timed out | Check `.env.local` and restart, or type the figures in |
 | Saved payslip is not the one the worker sees first | A newer month exists | Check the pay month on the review screen |
+| Reset leaves no profiles (“No profile found”) | The reset migration has not been run, so the old reset ran | Run `supabase/reset-demo-migration.sql`, then add the `profiles` rows again (`docs/AUTH_SETUP.md`) |
+| Reminder phone is empty | No reminders sent since the last reset | Press **Send reminders now** on `/admin` |
 | Payslip months look wrong | Seed months are relative to the day you ran it | Run **Reset demo data** on demo day; for uploaded payslips, set the pay month on the review screen |
 
 ---

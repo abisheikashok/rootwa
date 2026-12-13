@@ -118,5 +118,11 @@
     "loading": "Memuat…",
     "workerNotFound": "Pekerja tidak ditemukan.",
     "sending": "Mengirim…"
+  },
+  "nudge": {
+    "1": "Check-in dua menit Anda sudah siap.",
+    "2": "Pengingat: check-in dua menit Anda masih menunggu.",
+    "3": "Pengingat terakhir: check-in Anda masih terbuka. Hanya perlu dua menit.",
+    "start": "Mulai check-in"
   }
 }
