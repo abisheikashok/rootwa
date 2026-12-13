@@ -869,21 +869,29 @@ Linh’s points after the live check-in (housing 2/5 shared with manager): housi
 
 ---
 
-## 12. The 3-minute demo script
+## 12. The 2-minute demo script
 
-Before going on stage: **Admin → Reset demo data**. Open two windows side by side: Linh’s phone view and the Demo Precision manager view.
+Before going on stage:
+- **Admin → Reset demo data**.
+- Log in `manager@demo.local`, `staff@demo.local` and `linh@demo.local` in **separate browser profiles** (tabs in one profile share a login). Set Linh’s window to Vietnamese.
+- On the manager’s machine, have the two files from `testdata/` ready to drag in.
+- Copy Linh’s question, ready to paste: “Tại sao tiền làm thêm giờ của tôi ít hơn?” (Why is my overtime pay lower?)
 
-1. **Manager view (logged in as `manager@demo.local`), quickly:** Linh is **Low**: only the visa ending soon.
-2. **Staff (logged in as `staff@demo.local`):** **Upload payslips**, drop in the two files from `testdata/`, confirm both are green and save. Linh becomes **Medium** (net pay −14.7%, visa). If the AI or Wi-Fi is slow, use **Use sample payslip**.
-3. **Linh’s phone (logged in as `linh@demo.local`, Vietnamese):** open the payslip. Banner “Your pay changed. Here is why.” Take-home pay ¥162,338 → ¥138,451, overtime pay ¥50,000 → ¥27,500, explained in Vietnamese. Tap **Ask about this line** on overtime.
-4. **Check-in:** housing 2/5, comment “10 people share one kitchen”, visibility **My manager**. Supervisor answer: **Only the group trend**. Submit.
-5. **Manager view refreshes:** Linh is now **High**. Reasons: housing 2/5, dropped 4→2, net pay −14.7%, visa. One action: “Visit the dorm this week and fix the item raised.” Replacement cost at risk ¥0.6–1.2m. Point out that her supervisor answer is **not visible**.
-6. **Mark done:** note “Second kitchen ordered; visit Friday.”
-7. **Linh’s phone:** the notification appears in Vietnamese. Her next check-in will ask “Did this help?”
-8. **Staff console:** Linh’s overtime question and Budi’s tax question are in the inbox. Open Linh’s **support record** and click Print.
-9. **Privacy proof:** Demo Care Home → Team trends shows “Not enough workers to show a trend privately.”
+**Worker and manager**
 
-**Optional:** as admin, press **Send reminders now** to show the message Linh would get on their phone every two weeks.
+1. **0:00 Manager view:** Linh is **Low**: only the visa ending soon.
+2. **0:10 Manager:** **Upload payslips**, drop in both files, confirm the totals are green and save each. If the AI or Wi-Fi is slow, use **Use sample payslip**.
+3. **0:35 Linh’s phone:** reload. Take-home pay ¥162,338 → ¥138,451, explained in Vietnamese. **Ask about this line** on overtime and paste the question.
+4. **0:55 Check-in:** tap a face for all four topics. Housing 2/5, visibility **My manager**. Supervisor: **Only the group trend**. Submit.
+5. **1:15 Manager view:** reload. Linh is **High**: housing dropped 4→2, net pay −14.7%, visa. **Mark done:** “Second kitchen ordered; visit Friday.” Point out that her supervisor answer is **not visible**.
+6. **1:30 Linh’s phone:** show the notification.
+
+**Support staff**
+
+7. **1:40 Staff inbox:** reload. Linh’s question with its translation, and Budi’s tax question, which the manager never sees.
+8. **1:50 Support record:** open Linh’s and show **Print**. If time is short, skip this step.
+
+**Only if judges ask:** Demo Care Home team trends stay hidden (fewer than 5 workers); **Send reminders now** on `/admin` previews the two-week message; arrows on Linh’s payslip show past months.
 
 **Closing line:** “She got confused, we explained. She had a problem, she told us safely. The boss got one clear action, fixed it, and she saw it. That is how Rootwa keeps workers.”
 
