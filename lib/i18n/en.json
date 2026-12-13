@@ -22,8 +22,17 @@
   },
   "checkin": {
     "title": "Two-minute check-in",
-    "topics": { "pay": "My pay", "hours": "My working hours", "housing": "My housing", "supervisor": "My supervisor" },
-    "visibility": { "group_only": "Only the group trend", "staff": "Support staff", "manager": "My manager" },
+    "topics": {
+      "pay": "My pay",
+      "hours": "My working hours",
+      "housing": "My housing",
+      "supervisor": "My supervisor"
+    },
+    "visibility": {
+      "group_only": "Only the group trend",
+      "staff": "Support staff",
+      "manager": "My manager"
+    },
     "offerHelp": "Would you like support staff to help? Only they will see it.",
     "helped": "Did this help?",
     "thanks": "Thank you. Your answers help keep your workplace good."
@@ -32,5 +41,16 @@
     "title": "What happened",
     "actionDone": "Your {issue} feedback was acted on: “{note}”"
   },
-  "common": { "free": "Free. No ID needed.", "send": "Send", "yes": "Yes", "no": "No" }
+  "nudge": {
+    "1": "Your two-minute check-in is ready.",
+    "2": "A quick reminder: your two-minute check-in is waiting.",
+    "3": "Last reminder: your check-in is still open. It takes two minutes.",
+    "start": "Start check-in"
+  },
+  "common": {
+    "free": "Free. No ID needed.",
+    "send": "Send",
+    "yes": "Yes",
+    "no": "No"
+  }
 }

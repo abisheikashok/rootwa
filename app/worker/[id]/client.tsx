@@ -17,9 +17,8 @@ const FACES = ["😞", "😐", "🙂", "😊", "😄"];
 type AnswerDraft = { score: number | null; comment: string; visibility: Visibility };
 
 function defaultDraft(): AnswerDraft { return { score: null, comment: "", visibility: "staff" }; }
-
-export default function WorkerClient({ id }: { id: string }) {
-  const [tab, setTab] = useState<Tab>("payslip");
+export default function WorkerClient({ id, initialTab = "payslip" }: { id: string; initialTab?: Tab }) {
+  const [tab, setTab] = useState<Tab>(initialTab);  
   const [worker, setWorker] = useState<Worker | null>(null);
   const [employerName, setEmployerName] = useState("");
   const [lang, setLang] = useState<Lang>("en");

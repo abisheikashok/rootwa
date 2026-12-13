@@ -10,37 +10,59 @@ export async function middleware(request: NextRequest) {
   const isAuthPage = PUBLIC_AUTH.some((p) => pathname.startsWith(p));
   if (!isProtected && !isAuthPage) return NextResponse.next();
 
-  const response = NextResponse.next();
+  let response = NextResponse.next({ request });
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
       cookies: {
-        getAll() { return request.cookies.getAll(); },
-        setAll(cookiesToSet) { cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options)); },
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          );
+          response = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            response.cookies.set(name, value, options)
+          );
+        },
       },
     }
   );
-  const { data: { user } } = await supabase.auth.getUser();
 
-  // Not logged in → protected page → login
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // Not logged in -> protected page -> login
   if (isProtected && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
     url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
-  // Logged in → auth page → home (avoid loop)
+
+  // Logged in -> auth page -> destination or home
   if (isAuthPage && user) {
     const next = request.nextUrl.searchParams.get("next");
-    if (next) {
-      const url = request.nextUrl.clone();
-      url.pathname = next;
-      url.searchParams.delete("next");
-      return NextResponse.redirect(url);
-    }
+    const url = request.nextUrl.clone();
+    url.pathname = next && next.startsWith("/") ? next : "/";
+    url.searchParams.delete("next");
+    return NextResponse.redirect(url);
   }
+
   return response;
 }
 
-export const config = { matcher: ["/worker/:path*", "/employer/:path*", "/staff/:path*", "/admin/:path*", "/auth/:path*"] };
+export const config = {
+  matcher: [
+    "/worker/:path*",
+    "/employer/:path*",
+    "/staff/:path*",
+    "/admin/:path*",
+    "/auth/:path*",
+  ],
+};
