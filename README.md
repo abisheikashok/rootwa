@@ -669,6 +669,8 @@ Run this after §8.3 to add the `profiles` table and role-based policies. Follow
 
 Then run `supabase/payslip-upload-migration.sql`, which adds the extra payslip fields, employee numbers and permission to save payslips. It is safe to run again, and must be run again whenever this file changes or §8.3 is rerun.
 
+Then run `supabase/reset-demo-migration.sql`. It changes **Reset demo data** to keep companies, teams, workers and logins, clear all activity, and reload the sample history without Linh’s payslips (they are uploaded during the demo). Only admins can run it from the app. Rerun it after §8.3.
+
 The check-in reminder preview on `/admin` needs a `reminders` table and a `send_due_reminders` function. Their SQL is not in this repository yet.
 
 ---
@@ -840,7 +842,8 @@ Pension-refund and tax wording is general (**to verify**). Vietnamese, Indonesia
 
 ---
 
-## 11. Demo data (all fictional; loaded by `reset_demo()`)
+## 11. Demo data (all fictional)
+Loaded when §8.3 is run, and reloaded by **Reset demo data**, with one difference: after a reset Linh has no payslips until they are uploaded.
 
 | Who | Situation | What it demonstrates |
 |---|---|---|
@@ -860,16 +863,15 @@ Linh’s points after the live check-in (housing 2/5 shared with manager): housi
 
 Before going on stage: **Admin → Reset demo data**. Open two windows side by side: Linh’s phone view and the Demo Precision manager view.
 
-1. **Manager view (logged in as `manager@demo.local`), quickly:** Linh is **Medium**: net pay −14.7%, visa in 55 days.
-2. **Linh’s phone (logged in as `linh@demo.local`, Vietnamese):** open the payslip. Banner “Your pay changed. Here is why.” Dorm rent +¥8,000, utilities +¥3,000, overtime 20h → 10h, each explained in Vietnamese. Tap **Ask about this line** on dorm rent.
-3. **Check-in:** housing 2/5, comment “10 people share one kitchen”, visibility **My manager**. Supervisor answer: **Only the group trend**. Submit.
-4. **Manager view refreshes:** Linh is now **High**. Reasons: housing 2/5, dropped 4→2, net pay −14.7%, visa 55 days. One action: “Visit the dorm this week and fix the item raised.” Replacement cost at risk ¥0.6–1.2m. Point out that her supervisor answer is **not visible**.
-5. **Mark done:** note “Second kitchen ordered; visit Friday.”
-6. **Linh’s phone:** the notification appears in Vietnamese. Her next check-in will ask “Did this help?”
-7. **Staff console (logged in as `staff@demo.local`):** Linh’s dorm-rent question and Budi’s tax question are in the inbox. Open Linh’s **support record** and click Print.
-8. **Privacy proof:** Demo Care Home → Team trends shows “Not enough workers to show a trend privately.”
-
-**Optional payslip upload (after step 8, because it replaces Linh’s demo payslips):** as staff, open **Upload payslips**, drop in the two files from `testdata/`, confirm both are green and save. Linh’s take-home pay becomes ¥138,451, down from ¥162,338. If the AI or Wi-Fi is slow, use **Use sample payslip**. Reset the demo data afterwards.
+1. **Manager view (logged in as `manager@demo.local`), quickly:** Linh is **Low**: only the visa ending soon.
+2. **Staff (logged in as `staff@demo.local`):** **Upload payslips**, drop in the two files from `testdata/`, confirm both are green and save. Linh becomes **Medium** (net pay −14.7%, visa). If the AI or Wi-Fi is slow, use **Use sample payslip**.
+3. **Linh’s phone (logged in as `linh@demo.local`, Vietnamese):** open the payslip. Banner “Your pay changed. Here is why.” Take-home pay ¥162,338 → ¥138,451, overtime pay ¥50,000 → ¥27,500, explained in Vietnamese. Tap **Ask about this line** on overtime.
+4. **Check-in:** housing 2/5, comment “10 people share one kitchen”, visibility **My manager**. Supervisor answer: **Only the group trend**. Submit.
+5. **Manager view refreshes:** Linh is now **High**. Reasons: housing 2/5, dropped 4→2, net pay −14.7%, visa. One action: “Visit the dorm this week and fix the item raised.” Replacement cost at risk ¥0.6–1.2m. Point out that her supervisor answer is **not visible**.
+6. **Mark done:** note “Second kitchen ordered; visit Friday.”
+7. **Linh’s phone:** the notification appears in Vietnamese. Her next check-in will ask “Did this help?”
+8. **Staff console:** Linh’s overtime question and Budi’s tax question are in the inbox. Open Linh’s **support record** and click Print.
+9. **Privacy proof:** Demo Care Home → Team trends shows “Not enough workers to show a trend privately.”
 
 **Closing line:** “She got confused, we explained. She had a problem, she told us safely. The boss got one clear action, fixed it, and she saw it. That is how Rootwa keeps workers.”
 
@@ -956,7 +958,7 @@ Before going on stage: **Admin → Reset demo data**. Open two windows side by s
 | Saving an uploaded payslip fails on a missing column | The upload migration is missing or old | Run `supabase/payslip-upload-migration.sql` again |
 | “The file could not be read automatically” | No `AI_API_KEY`, no connection, or the AI timed out | Check `.env.local` and restart, or type the figures in |
 | Saved payslip is not the one the worker sees first | A newer month exists | Check the pay month on the review screen |
-| Payslip months look wrong | Seed months are relative to the day you ran it | Run `select reset_demo();` again on demo day |
+| Payslip months look wrong | Seed months are relative to the day you ran it | Run **Reset demo data** on demo day; for uploaded payslips, set the pay month on the review screen |
 
 ---
 

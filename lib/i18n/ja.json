@@ -60,7 +60,10 @@
     },
     "olderMonth": "前の月",
     "newerMonth": "次の月",
-    "chooseMonth": "月を選ぶ"
+    "chooseMonth": "月を選ぶ",
+    "none": "給与明細はまだありません。",
+    "sent": "支援スタッフに送信しました ✓",
+    "questionPlaceholder": "質問を入力…"
   },
   "checkin": {
     "title": "2分チェックイン",
@@ -77,11 +80,28 @@
     },
     "offerHelp": "支援スタッフに相談しますか？内容は支援スタッフにのみ表示されます。",
     "helped": "役に立ちましたか？",
-    "thanks": "ありがとうございます。あなたの回答が職場をより良くします。"
+    "thanks": "ありがとうございます。あなたの回答が職場をより良くします。",
+    "markedDone": "「{issue}」の件が対応済みになりました。役に立ちましたか？",
+    "outOfFive": "5段階中{n}",
+    "tapFace": "顔を選んでください",
+    "commentPlaceholder": "コメント（任意）…",
+    "whoCanSee": "誰が見られますか？",
+    "visibilityHelp": {
+      "group_only": "名前は誰にも表示されません。グループの平均だけが表示されます。",
+      "staff": "支援スタッフだけが見られます。",
+      "manager": "上司と支援スタッフが見られます。"
+    },
+    "shareWithStaff": "支援スタッフに共有する",
+    "pleaseRate": "評価してください: {topics}",
+    "otherIssues": {
+      "missed": "チェックイン",
+      "visa": "在留資格"
+    }
   },
   "feed": {
     "title": "対応履歴",
-    "actionDone": "{issue}についてのフィードバックに対応しました：「{note}」"
+    "actionDone": "{issue}についてのフィードバックに対応しました：「{note}」",
+    "none": "お知らせはまだありません。"
   },
   "common": {
     "free": "無料。身分証は不要です。",
@@ -94,7 +114,10 @@
     "translate": "翻訳する",
     "showOriginal": "原文を表示",
     "overtimeHours": "{hours}時間 · 前月 {last}時間",
-    "overtimeHoursOnly": "{hours}時間"
+    "overtimeHoursOnly": "{hours}時間",
+    "loading": "読み込み中…",
+    "workerNotFound": "従業員が見つかりません。",
+    "sending": "送信中…"
   },
   "console": {
     "loading": "読み込み中…",

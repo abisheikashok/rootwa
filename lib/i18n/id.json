@@ -60,7 +60,10 @@
     },
     "olderMonth": "Bulan sebelumnya",
     "newerMonth": "Bulan berikutnya",
-    "chooseMonth": "Pilih bulan"
+    "chooseMonth": "Pilih bulan",
+    "none": "Belum ada slip gaji.",
+    "sent": "Terkirim ke staf pendukung ✓",
+    "questionPlaceholder": "Pertanyaan Anda…"
   },
   "checkin": {
     "title": "Check-in dua menit",
@@ -77,11 +80,28 @@
     },
     "offerHelp": "Apakah Anda ingin staf pendukung membantu? Hanya mereka yang akan melihatnya.",
     "helped": "Apakah ini membantu?",
-    "thanks": "Terima kasih. Jawaban Anda membantu menjaga tempat kerja tetap baik."
+    "thanks": "Terima kasih. Jawaban Anda membantu menjaga tempat kerja tetap baik.",
+    "markedDone": "Masalah “{issue}” Anda ditandai selesai. Apakah itu membantu?",
+    "outOfFive": "{n} dari 5",
+    "tapFace": "Ketuk satu wajah",
+    "commentPlaceholder": "Komentar (opsional)…",
+    "whoCanSee": "Siapa yang bisa melihat ini?",
+    "visibilityHelp": {
+      "group_only": "Tidak ada yang melihat nama Anda. Hanya rata-rata kelompok yang ditampilkan.",
+      "staff": "Hanya staf pendukung yang bisa melihat ini.",
+      "manager": "Manajer Anda dan staf pendukung bisa melihat ini."
+    },
+    "shareWithStaff": "Bagikan ke staf pendukung",
+    "pleaseRate": "Harap beri nilai: {topics}",
+    "otherIssues": {
+      "missed": "Check-in",
+      "visa": "Visa"
+    }
   },
   "feed": {
     "title": "Apa yang terjadi",
-    "actionDone": "Masukan Anda tentang {issue} telah ditindaklanjuti: “{note}”"
+    "actionDone": "Masukan Anda tentang {issue} telah ditindaklanjuti: “{note}”",
+    "none": "Belum ada kabar."
   },
   "common": {
     "free": "Gratis. Tidak perlu KTP.",
@@ -94,6 +114,9 @@
     "translate": "Terjemahkan",
     "showOriginal": "Lihat asli",
     "overtimeHours": "{hours} jam · bulan lalu {last} jam",
-    "overtimeHoursOnly": "{hours} jam"
+    "overtimeHoursOnly": "{hours} jam",
+    "loading": "Memuat…",
+    "workerNotFound": "Pekerja tidak ditemukan.",
+    "sending": "Mengirim…"
   }
 }

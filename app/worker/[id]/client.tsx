@@ -17,6 +17,10 @@ const FACES = ["😞", "😐", "🙂", "😊", "😄"];
 
 type AnswerDraft = { score: number | null; comment: string; visibility: Visibility };
 
+// Actions can also be about a missed check-in or the visa, which are not check-in topics.
+const issueLabel = (lang: Lang, issue: string) =>
+  t(lang, (TOPICS as string[]).includes(issue) ? `checkin.topics.${issue}` : `checkin.otherIssues.${issue}`);
+
 function defaultDraft(): AnswerDraft { return { score: null, comment: "", visibility: "staff" }; }
 export default function WorkerClient({ id, initialTab = "payslip" }: { id: string; initialTab?: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);  
@@ -114,7 +118,7 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
 
   async function submitCheckin() {
     const incomplete = TOPICS.filter((k) => drafts[k].score == null);
-    if (incomplete.length > 0) { setErr(`Please rate: ${incomplete.join(", ")}`); return; }
+    if (incomplete.length > 0) { setErr(t(lang, "checkin.pleaseRate", { topics: incomplete.map((k) => issueLabel(lang, k)).join(", ") })); return; }
     setSubmitting(true); setErr(null);
     const p_answers = TOPICS.map((topic) => ({ topic, score: drafts[topic].score!, comment: drafts[topic].comment.trim() || null, visibility: drafts[topic].visibility }));
     const { error } = await supabase.rpc("submit_checkin", { p_worker: id, p_answers });
@@ -142,9 +146,9 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
     if (unread.length > 0) refreshNotifications();
   }
 
-  if (loading) return <div className="mx-auto max-w-[420px] px-4 py-8"><p className="text-sm text-[#5C5C5C]">Loading…</p></div>;
+  if (loading) return <div className="mx-auto max-w-[420px] px-4 py-8"><p className="text-sm text-[#5C5C5C]">{t(lang, "common.loading")}</p></div>;
   if (err && !worker) return <div className="mx-auto max-w-[420px] px-4 py-8"><p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{err}</p></div>;
-  if (!worker) return <div className="mx-auto max-w-[420px] px-4 py-8"><p className="text-sm">Worker not found.</p></div>;
+  if (!worker) return <div className="mx-auto max-w-[420px] px-4 py-8"><p className="text-sm">{t(lang, "common.workerNotFound")}</p></div>;
 
   const current = payslips[monthIndex] ?? null;
   const previous = payslips[monthIndex + 1] ?? null; // the payslip it is compared with
@@ -188,7 +192,7 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
       <div className="px-4 py-4 pb-6">
         {tab === "payslip" && (
           <div className="space-y-4">
-            {!current || !explained ? <p className="text-sm text-[#5C5C5C]">No payslip yet.</p> : (
+            {!current || !explained ? <p className="text-sm text-[#5C5C5C]">{t(lang, "payslip.none")}</p> : (
               <>
                 <div className="flex items-center justify-between gap-2">
                   <button type="button" onClick={() => showMonth(monthIndex + 1)} disabled={!previous} aria-label={t(lang, "payslip.olderMonth")} className="border rounded-md min-w-[44px] min-h-[44px] text-lg disabled:opacity-30">‹</button>
@@ -222,10 +226,10 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
                         </div>
                         <p className="text-sm font-semibold whitespace-nowrap">{formatYenAbs(line.amount)}</p>
                       </div>
-                      {askSent === line.key ? <p className="text-xs text-green-700 mt-2">Sent to support staff ✓</p>
+                      {askSent === line.key ? <p className="text-xs text-green-700 mt-2">{t(lang, "payslip.sent")}</p>
                       : askKey === line.key ? (
                         <div className="mt-2 flex gap-2">
-                          <input value={askText} onChange={(e) => setAskText(e.target.value)} placeholder="Your question…" className="flex-1 text-sm border rounded-md px-2 py-1 min-h-[36px]" />
+                          <input value={askText} onChange={(e) => setAskText(e.target.value)} placeholder={t(lang, "payslip.questionPlaceholder")} className="flex-1 text-sm border rounded-md px-2 py-1 min-h-[36px]" />
                           <Button size="sm" onClick={() => sendQuestion(line.key)} disabled={askSending || !askText.trim()}>{t(lang, "common.send")}</Button>
                           <Button size="sm" variant="ghost" onClick={() => { setAskKey(null); setAskText(""); }}>✕</Button>
                         </div>
@@ -245,7 +249,7 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
             {pendingHelped && (
               <div className="bg-[#FFFAF2] border border-[#FF810F]/30 rounded-lg px-3 py-3">
                 <p className="text-sm font-medium">{t(lang, "checkin.helped")}</p>
-                <p className="text-xs text-[#5C5C5C] mt-1">Your {pendingHelped.issue} issue was marked done. Did it help?</p>
+                <p className="text-xs text-[#5C5C5C] mt-1">{t(lang, "checkin.markedDone", { issue: issueLabel(lang, pendingHelped.issue) })}</p>
                 <div className="flex gap-2 mt-2">
                   <Button size="sm" onClick={() => answerHelped(true)}>{t(lang, "common.yes")}</Button>
                   <Button size="sm" variant="outline" onClick={() => answerHelped(false)}>{t(lang, "common.no")}</Button>
@@ -262,16 +266,16 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
                   <div className="flex gap-1 mt-2">
                     {[1,2,3,4,5].map((n) => (
                       <button key={n} onClick={() => setDrafts((prev) => ({ ...prev, [topic]: { ...prev[topic], score: n } }))}
-                        className={`flex-1 py-2 rounded-md text-xl border min-h-[44px] ${d.score === n ? "bg-[#FF810F] border-[#FF810F] text-white" : "bg-white hover:bg-[#FFFAF2]"}`} aria-label={`${n} out of 5`} type="button">
+                        className={`flex-1 py-2 rounded-md text-xl border min-h-[44px] ${d.score === n ? "bg-[#FF810F] border-[#FF810F] text-white" : "bg-white hover:bg-[#FFFAF2]"}`} aria-label={t(lang, "checkin.outOfFive", { n: String(n) })} type="button">
                         {FACES[n-1]}
                       </button>
                     ))}
                   </div>
-                  <p className="text-xs text-[#5C5C5C] mt-1 text-center">{d.score == null ? "Tap a face" : `${d.score} / 5`}</p>
+                  <p className="text-xs text-[#5C5C5C] mt-1 text-center">{d.score == null ? t(lang, "checkin.tapFace") : `${d.score} / 5`}</p>
                   <textarea value={d.comment} onChange={(e) => setDrafts((prev) => ({ ...prev, [topic]: { ...prev[topic], comment: e.target.value } }))}
-                    placeholder="Optional comment…" rows={2} className="mt-2 w-full text-sm border rounded-md px-2 py-1" />
+                    placeholder={t(lang, "checkin.commentPlaceholder")} rows={2} className="mt-2 w-full text-sm border rounded-md px-2 py-1" />
                   <div className="mt-2">
-                    <p className="text-xs font-medium text-[#5C5C5C]">Who can see this?</p>
+                    <p className="text-xs font-medium text-[#5C5C5C]">{t(lang, "checkin.whoCanSee")}</p>
                     <div className="flex gap-1 mt-1">
                       {(["group_only","staff","manager"] as Visibility[]).map((v) => (
                         <button key={v} type="button" onClick={() => setDrafts((prev) => ({ ...prev, [topic]: { ...prev[topic], visibility: v } }))}
@@ -281,30 +285,29 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
                       ))}
                     </div>
                     <p className="text-xs text-[#5C5C5C] mt-1">
-                      {d.visibility === "group_only" ? "No one sees your name — only the group average." : d.visibility === "staff" ? "Only support staff can see this." : "Your manager and support staff can see this."}
+                      {t(lang, `checkin.visibilityHelp.${d.visibility}`)}
                     </p>
                   </div>
                   {showOffer && (
                     <div className="mt-2 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
                       <p className="text-xs text-amber-900">{t(lang, "checkin.offerHelp")}</p>
-                      <Button size="sm" className="mt-1" onClick={() => setDrafts((prev) => ({ ...prev, [topic]: { ...prev[topic], visibility: "staff" } }))}>Share with support staff</Button>
+                      <Button size="sm" className="mt-1" onClick={() => setDrafts((prev) => ({ ...prev, [topic]: { ...prev[topic], visibility: "staff" } }))}>{t(lang, "checkin.shareWithStaff")}</Button>
                     </div>
                   )}
                 </div>
               );
             })}
-            <Button onClick={submitCheckin} disabled={submitting} className="w-full min-h-[44px]">{submitting ? "Sending…" : t(lang, "common.send")}</Button>
+            <Button onClick={submitCheckin} disabled={submitting} className="w-full min-h-[44px]">{submitting ? t(lang, "common.sending") : t(lang, "common.send")}</Button>
           </div>
         )}
 
         {tab === "feed" && (
           <div className="space-y-3">
-            {notifications.length === 0 ? <p className="text-sm text-[#5C5C5C] text-center py-4">No updates yet.</p> : notifications.map((n) => {
+            {notifications.length === 0 ? <p className="text-sm text-[#5C5C5C] text-center py-4">{t(lang, "feed.none")}</p> : notifications.map((n) => {
               const issue = (n.payload.issue_type as string) ?? "issue";
               const note = (n.payload.note as string) ?? "";
-              const topicLabel = (() => { try { return t(lang, `checkin.topics.${issue}`); } catch { return issue; } })();
-              const msg = t(lang, "feed.actionDone", { issue: topicLabel, note });
-              const date = new Date(n.created_at).toLocaleDateString(lang === "ja" ? "ja-JP" : "en", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+              const msg = t(lang, "feed.actionDone", { issue: issueLabel(lang, issue), note });
+              const date = new Date(n.created_at).toLocaleDateString(lang, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
               return (
                 <div key={n.id} className={`rounded-lg border p-3 ${!n.read ? "bg-[#FFFAF2] border-[#FF810F]/30" : "bg-white"}`}>
                   <p className="text-sm">{msg}</p>
