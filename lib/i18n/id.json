@@ -18,7 +18,19 @@
       "utilities": "Utilitas: listrik, gas dan air untuk kamar Anda.",
       "meals": "Makanan: makanan yang disediakan perusahaan.",
       "other": "Potongan lain: tanyakan kepada staf pendukung apa ini.",
-      "net_pay": "Gaji bersih: uang yang dibayarkan ke rekening bank Anda."
+      "net_pay": "Gaji bersih: uang yang dibayarkan ke rekening bank Anda.",
+      "position_allowance": "Tunjangan jabatan: bayaran tambahan untuk posisi Anda.",
+      "qualification_allowance": "Tunjangan sertifikasi: bayaran tambahan untuk sertifikat yang Anda miliki.",
+      "housing_allowance": "Tunjangan perumahan: bantuan untuk sewa rumah.",
+      "family_allowance": "Tunjangan keluarga: bayaran tambahan jika Anda menanggung keluarga.",
+      "commute_allowance": "Tunjangan transportasi: uang untuk perjalanan ke tempat kerja.",
+      "travel_reimbursement": "Penggantian ongkos: uang perjalanan kerja yang Anda bayar dulu, dikembalikan.",
+      "savings": "Tabungan perusahaan: uang yang disisihkan dari gaji untuk Anda.",
+      "union_fee": "Iuran serikat: iuran anggota serikat pekerja.",
+      "year_end_refund": "Pengembalian pajak akhir tahun: kelebihan pajak yang dikembalikan.",
+      "year_end_collection": "Tambahan pajak akhir tahun: pajak tahun ini yang masih kurang.",
+      "other_adjustment": "Penyesuaian lain: tanyakan kepada staf pendukung apa ini.",
+      "child_support": "Iuran dukungan anak: dipungut bersama asuransi kesehatan untuk mendukung keluarga yang memiliki anak."
     },
     "shortTitle": {
       "base_pay": "Gaji pokok",
@@ -32,7 +44,19 @@
       "utilities": "Utilitas",
       "meals": "Makanan",
       "other": "Lainnya",
-      "net_pay": "Gaji bersih"
+      "net_pay": "Gaji bersih",
+      "position_allowance": "Tunjangan jabatan",
+      "qualification_allowance": "Tunjangan sertifikasi",
+      "housing_allowance": "Tunjangan perumahan",
+      "family_allowance": "Tunjangan keluarga",
+      "commute_allowance": "Tunjangan transportasi",
+      "travel_reimbursement": "Penggantian ongkos",
+      "savings": "Tabungan perusahaan",
+      "union_fee": "Iuran serikat",
+      "year_end_refund": "Pengembalian pajak akhir tahun",
+      "year_end_collection": "Tambahan pajak akhir tahun",
+      "other_adjustment": "Penyesuaian lain",
+      "child_support": "Iuran dukungan anak"
     }
   },
   "checkin": {
@@ -66,6 +90,7 @@
     "noData": "Belum ada data",
     "translate": "Terjemahkan",
     "showOriginal": "Lihat asli",
-    "overtimeHours": "{hours} jam · bulan lalu {last} jam"
+    "overtimeHours": "{hours} jam · bulan lalu {last} jam",
+    "overtimeHoursOnly": "{hours} jam"
   }
 }
