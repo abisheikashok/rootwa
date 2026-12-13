@@ -57,7 +57,10 @@
       "year_end_collection": "Nộp thêm thuế cuối năm",
       "other_adjustment": "Điều chỉnh khác",
       "child_support": "Đóng góp hỗ trợ nuôi con"
-    }
+    },
+    "olderMonth": "Tháng trước đó",
+    "newerMonth": "Tháng tiếp theo",
+    "chooseMonth": "Chọn tháng"
   },
   "checkin": {
     "title": "Khảo sát 2 phút",

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import LangSelect from "@/components/LangSelect";
 import TranslatedComment from "@/components/TranslatedComment";
+import { formatMonth } from "@/lib/payslip";
 import { t } from "@/lib/i18n";
 import { useConsoleLang, teamLabel, formatDate, doneByLabel } from "@/lib/console-i18n";
 import type { Worker } from "@/lib/types";
@@ -17,7 +18,7 @@ export default function RecordClient({ workerId }: { workerId: string }) {
   const [teamName, setTeamName] = useState("");
   const [answers, setAnswers] = useState<{ id: string; topic: string; score: number; comment: string | null; visibility: string; created_at: string }[]>([]);
   const [actions, setActions] = useState<{ issue_type: string; suggested_text: string | null; note: string | null; done_by: string | null; done_at: string; helped: boolean | null }[]>([]);
-  const [questions, setQuestions] = useState<{ id: string; line_key: string; text: string | null; status: string; created_at: string }[]>([]);
+  const [questions, setQuestions] = useState<{ id: string; line_key: string; text: string | null; status: string; created_at: string; payslips: { month: string } | null }[]>([]);
   const [checkinTimes, setCheckinTimes] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export default function RecordClient({ workerId }: { workerId: string }) {
         const [{ data: sa }, { data: acts }, { data: qs }, { data: ca }] = await Promise.all([
           supabase.from("staff_answers").select("*").eq("worker_id", workerId).order("created_at", { ascending: false }),
           supabase.from("actions").select("*").eq("worker_id", workerId).order("done_at", { ascending: false }),
-          supabase.from("payslip_questions").select("*").eq("worker_id", workerId).order("created_at", { ascending: false }),
+          supabase.from("payslip_questions").select("*, payslips(month)").eq("worker_id", workerId).order("created_at", { ascending: false }),
           supabase.from("checkin_activity").select("*").eq("worker_id", workerId).single(),
         ]);
         setAnswers((sa ?? []) as typeof answers);
@@ -148,7 +149,7 @@ export default function RecordClient({ workerId }: { workerId: string }) {
               <div className="space-y-1">
                 {openQuestions.map((q, i) => (
                   <div key={i} className="text-sm">
-                    <p>{t(lang, `payslip.shortTitle.${q.line_key}`)} <span className="text-xs text-[#5C5C5C]">· {formatDate(lang, q.created_at)}</span></p>
+                    <p>{t(lang, `payslip.shortTitle.${q.line_key}`)}{q.payslips && ` (${formatMonth(q.payslips.month, lang)})`} <span className="text-xs text-[#5C5C5C]">· {formatDate(lang, q.created_at)}</span></p>
                     {q.text && <TranslatedComment kind="question" id={q.id} text={q.text} lang={lang} />}
                   </div>
                 ))}

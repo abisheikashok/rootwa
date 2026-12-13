@@ -57,7 +57,10 @@
       "year_end_collection": "年末調整徴収",
       "other_adjustment": "その他調整",
       "child_support": "子育て支援金"
-    }
+    },
+    "olderMonth": "前の月",
+    "newerMonth": "次の月",
+    "chooseMonth": "月を選ぶ"
   },
   "checkin": {
     "title": "2分チェックイン",
