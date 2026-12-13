@@ -19,12 +19,35 @@
       "meals": "Tiền ăn: bữa ăn do công ty cung cấp.",
       "other": "Các khoản trừ khác: hỏi nhân viên hỗ trợ xem đây là gì.",
       "net_pay": "Tiền nhận về: số tiền được chuyển vào tài khoản ngân hàng của bạn."
+    },
+    "shortTitle": {
+      "base_pay": "Lương cơ bản",
+      "overtime_pay": "Tiền tăng ca",
+      "health_insurance": "Bảo hiểm y tế",
+      "pension": "Lương hưu",
+      "employment_insurance": "Bảo hiểm việc làm",
+      "income_tax": "Thuế thu nhập",
+      "resident_tax": "Thuế cư trú",
+      "dorm_rent": "Tiền ký túc xá",
+      "utilities": "Tiền điện nước",
+      "meals": "Tiền ăn",
+      "other": "Khác",
+      "net_pay": "Thực nhận"
     }
   },
   "checkin": {
     "title": "Khảo sát 2 phút",
-    "topics": { "pay": "Tiền lương của tôi", "hours": "Giờ làm việc của tôi", "housing": "Chỗ ở của tôi", "supervisor": "Người quản lý của tôi" },
-    "visibility": { "group_only": "Chỉ xu hướng nhóm", "staff": "Nhân viên hỗ trợ", "manager": "Quản lý của tôi" },
+    "topics": {
+      "pay": "Tiền lương của tôi",
+      "hours": "Giờ làm việc của tôi",
+      "housing": "Chỗ ở của tôi",
+      "supervisor": "Người quản lý của tôi"
+    },
+    "visibility": {
+      "group_only": "Chỉ xu hướng nhóm",
+      "staff": "Nhân viên hỗ trợ",
+      "manager": "Quản lý của tôi"
+    },
     "offerHelp": "Bạn có muốn nhân viên hỗ trợ giúp đỡ không? Chỉ họ mới thấy điều này.",
     "helped": "Điều này có giúp ích không?",
     "thanks": "Cảm ơn bạn. Câu trả lời của bạn giúp giữ nơi làm việc tốt đẹp."
@@ -33,5 +56,16 @@
     "title": "Đã xảy ra chuyện gì",
     "actionDone": "Phản hồi về {issue} của bạn đã được xử lý: “{note}”"
   },
-  "common": { "free": "Miễn phí. Không cần giấy tờ tùy thân.", "send": "Gửi", "yes": "Có", "no": "Không" }
+  "common": {
+    "free": "Miễn phí. Không cần giấy tờ tùy thân.",
+    "send": "Gửi",
+    "yes": "Có",
+    "no": "Không",
+    "lastMonth": "Tháng trước: {amount}",
+    "vsLastMonth": "so với tháng trước: {amount}",
+    "noData": "Chưa có dữ liệu",
+    "translate": "Dịch",
+    "showOriginal": "Xem gốc",
+    "overtimeHours": "{hours} giờ · tháng trước {last} giờ"
+  }
 }

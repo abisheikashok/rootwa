@@ -18,12 +18,35 @@
       "meals": "Meals: food provided by the company.",
       "other": "Other deductions: ask support staff what this is.",
       "net_pay": "Take-home pay: the money paid into your bank account."
+    },
+    "shortTitle": {
+      "base_pay": "Base pay",
+      "overtime_pay": "Overtime",
+      "health_insurance": "Health insurance",
+      "pension": "Pension",
+      "employment_insurance": "Employment insurance",
+      "income_tax": "Income tax",
+      "resident_tax": "Resident tax",
+      "dorm_rent": "Dorm rent",
+      "utilities": "Utilities",
+      "meals": "Meals",
+      "other": "Other",
+      "net_pay": "Take-home pay"
     }
   },
   "checkin": {
     "title": "Two-minute check-in",
-    "topics": { "pay": "My pay", "hours": "My working hours", "housing": "My housing", "supervisor": "My supervisor" },
-    "visibility": { "group_only": "Only the group trend", "staff": "Support staff", "manager": "My manager" },
+    "topics": {
+      "pay": "My pay",
+      "hours": "My working hours",
+      "housing": "My housing",
+      "supervisor": "My supervisor"
+    },
+    "visibility": {
+      "group_only": "Only the group trend",
+      "staff": "Support staff",
+      "manager": "My manager"
+    },
     "offerHelp": "Would you like support staff to help? Only they will see it.",
     "helped": "Did this help?",
     "thanks": "Thank you. Your answers help keep your workplace good."
@@ -32,5 +55,119 @@
     "title": "What happened",
     "actionDone": "Your {issue} feedback was acted on: “{note}”"
   },
-  "common": { "free": "Free. No ID needed.", "send": "Send", "yes": "Yes", "no": "No" }
+  "common": {
+    "free": "Free. No ID needed.",
+    "send": "Send",
+    "yes": "Yes",
+    "no": "No",
+    "lastMonth": "Last month: {amount}",
+    "vsLastMonth": "vs last month: {amount}",
+    "noData": "No data yet",
+    "translate": "Translate",
+    "showOriginal": "Show original",
+    "overtimeHours": "{hours} hours · last month {last} hours"
+  },
+  "console": {
+    "loading": "Loading…",
+    "employer": "Employer",
+    "dashboard": "At-risk dashboard",
+    "refreshNote": "Updates every 5 seconds",
+    "tabs": {
+      "atrisk": "At-risk",
+      "visa": "Visa",
+      "trends": "Team trends",
+      "inbox": "Inbox",
+      "risk": "Risk list"
+    },
+    "level": {
+      "High": "High",
+      "Medium": "Medium",
+      "Low": "Low"
+    },
+    "points": "{n} pts",
+    "workers": "{n} workers",
+    "noAtRisk": "No workers currently at risk.",
+    "noWorkers": "No workers.",
+    "cost": "Replacement cost at risk: ¥0.6–1.2m",
+    "doingFine": "Doing fine ({n})",
+    "markDone": "Mark done",
+    "done": "Done",
+    "noNote": "(no note)",
+    "noteHint": "One-line note (e.g. Second kitchen ordered; visit Friday.)",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "saving": "Saving…",
+    "visaNone": "No visas expiring within 90 days.",
+    "visaWithin": "Within {days} days ({n})",
+    "daysLeft": "{n} days left",
+    "trendHidden": "Not enough workers to show a trend privately.",
+    "trendRule": "Team trends need at least 5 workers who answered in the last 6 weeks.",
+    "team": {
+      "whole": "Whole company",
+      "line": "Line {id}",
+      "floor": "Floor {id}"
+    },
+    "topic": {
+      "pay": "Pay",
+      "hours": "Working hours",
+      "housing": "Housing",
+      "supervisor": "Supervisor",
+      "missed": "Missed check-in",
+      "visa": "Visa"
+    },
+    "reason": {
+      "score": "{topic} {score}/5",
+      "dropped": "{topic} dropped {from}→{to}",
+      "netPay": "Net pay −{pct}%",
+      "otMismatch": "Overtime pay differs from expected",
+      "otUp": "Overtime up {pct}%",
+      "missed": "No check-in for 4+ weeks",
+      "visa": "Visa ends in {days} days",
+      "questions": "Payslip questions: {count}"
+    },
+    "action": {
+      "pay": "Sit down for 10 minutes and walk through this month’s payslip together.",
+      "housing": "Visit the dorm this week and fix the item raised.",
+      "supervisor": "Have a short one-to-one with a bilingual colleague or support staff.",
+      "hours": "Review next month’s shift plan with the worker.",
+      "missed": "Ask support staff to check in personally.",
+      "visa": "Start the renewal paperwork with the support staff member."
+    },
+    "staffTitle": "Support staff console",
+    "hoursSaved": "Admin hours saved this month: {hours} h",
+    "recordsNote": "{n} records × {min} min",
+    "sharedAnswers": "Shared answers (score 1–3)",
+    "noShared": "No shared low scores.",
+    "sharedWith": "shared with {who}",
+    "openQuestions": "Open payslip questions",
+    "noQuestions": "No open questions.",
+    "noText": "(no text)",
+    "answered": "Answered",
+    "record": "Support record",
+    "back": "← Back to staff console",
+    "print": "Print / Save as PDF",
+    "period": "Period: {period} · Generated {date}",
+    "worker": "Worker",
+    "employerTeam": "Employer: {employer} · Team: {team}",
+    "visaInfo": "Visa type: {type} · Expiry: {expiry} · Start: {start}",
+    "checkins": "Check-ins",
+    "noCheckins": "No check-ins recorded.",
+    "sharedOnly": "Shared answers (staff/manager only)",
+    "actionsTaken": "Actions taken",
+    "noActions": "No actions yet.",
+    "by": "By {who}",
+    "note": "Note",
+    "helped": "Helped: {answer}",
+    "footer": "Demo record · format to verify with a scrivener",
+    "notFound": "Worker not found.",
+    "doneBy": {
+      "manager": "Manager",
+      "staff": "Support staff"
+    },
+    "nationality": {
+      "Vietnam": "Vietnam",
+      "Indonesia": "Indonesia",
+      "Nepal": "Nepal"
+    }
+  }
 }
