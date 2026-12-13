@@ -13,6 +13,7 @@ import { guardRole } from "@/lib/role-guard";
 
 type Tab = "atrisk" | "visa" | "trends";
 type ScoredWorker = ReturnType<typeof scoreWorker> & { worker: Worker; teamName: string };
+type PayslipRow = { month: string; overtime_hours: number; overtime_pay: number; net_pay: number };
 
 export default function EmployerClient({ id }: { id: string }) {
   const [lang, setLang] = useConsoleLang();
@@ -28,6 +29,7 @@ export default function EmployerClient({ id }: { id: string }) {
   const [markNote, setMarkNote] = useState("");
   const [marking, setMarking] = useState(false);
   const [showLow, setShowLow] = useState(false);
+  const [doneMessage, setDoneMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const guard = await guardRole({ allowedRoles: ["employer","staff","admin"], urlId: id, idKind: "employer" });
@@ -46,17 +48,17 @@ export default function EmployerClient({ id }: { id: string }) {
       const [{ data: answers }, { data: activities }, { data: acts }, { data: allPayslips }] = await Promise.all([
         supabase.from("manager_answers").select("*").eq("employer_id", id),
         supabase.from("checkin_activity").select("*"),
-        supabase.from("actions").select("*"),
+        supabase.from("actions").select("*").order("done_at", { ascending: false }),
         supabase.from("payslips").select("*").in("worker_id", wlist.length ? wlist.map((w) => w.id) : ["00000000-0000-0000-0000-000000000000"]).order("month", { ascending: false }),
       ]);
 
       const answerList = (answers ?? []) as { worker_id: string; topic: string; score: number; created_at: string; comment: string | null }[];
       const activityMap = new Map<string, string>((activities ?? []).map((a: { worker_id: string; last_checkin_at: string }) => [a.worker_id, a.last_checkin_at]));
-      const actionList = (acts ?? []) as { worker_id: string; issue_type: string; done_at: string; note: string | null }[];
+      const actionList = (acts ?? []) as { worker_id: string; issue_type: string; done_at: string; done_by: string | null; note: string | null }[];
       setActions(actionList);
 
-      const payslipMap = new Map<string, { thisMonth?: { overtime_hours: number; overtime_pay: number; net_pay: number }; lastMonth?: { overtime_hours: number; overtime_pay: number; net_pay: number } }>();
-      for (const p of (allPayslips ?? []) as { worker_id: string; overtime_hours: number; overtime_pay: number; net_pay: number }[]) {
+      const payslipMap = new Map<string, { thisMonth?: PayslipRow; lastMonth?: PayslipRow }>();
+      for (const p of (allPayslips ?? []) as ({ worker_id: string } & PayslipRow)[]) {
         const entry = payslipMap.get(p.worker_id) ?? {};
         if (!entry.thisMonth) entry.thisMonth = p;
         else if (!entry.lastMonth) entry.lastMonth = p;
@@ -77,7 +79,7 @@ export default function EmployerClient({ id }: { id: string }) {
           lastCheckinAt: activityMap.get(w.id),
           visaExpiry: w.visa_expiry_date ?? undefined,
           renewalStarted: w.renewal_started,
-          actions: actionList.filter((a) => a.worker_id === w.id).map((a) => ({ issue_type: a.issue_type as Issue, done_at: a.done_at })),
+          actions: actionList.filter((a) => a.worker_id === w.id).map((a) => ({ issue_type: a.issue_type as Issue, done_at: a.done_at, done_by: a.done_by })),
         });
         return { ...result, worker: w, teamName: teamMap.get(w.team_id ?? "") ?? "—" };
       });
@@ -109,8 +111,11 @@ export default function EmployerClient({ id }: { id: string }) {
     });
     setMarking(false);
     if (error) { setErr(error.message); return; }
+    const name = scored.find((s) => s.worker.id === markTarget.workerId)?.worker.display_name ?? "";
+    setDoneMessage(t(lang, "console.markedDone", { name }));
+    setTimeout(() => setDoneMessage(null), 4000);
     setMarkTarget(null); setMarkNote("");
-    load();
+    await load();
   }
 
   if (loading) return <div className="mx-auto max-w-5xl px-4 py-8"><p className="text-sm text-[#5C5C5C]">{t(lang, "console.loading")}</p></div>;
@@ -176,6 +181,8 @@ export default function EmployerClient({ id }: { id: string }) {
 
       {err && <p className="mt-3 text-xs text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{err}</p>}
 
+      {doneMessage && <p role="status" className="mt-3 text-sm text-green-800 bg-green-50 border border-green-200 rounded-md px-3 py-2">{doneMessage}</p>}
+
       {tab === "atrisk" && (
         <div className="mt-6 space-y-4">
           <Card>
@@ -229,6 +236,7 @@ export default function EmployerClient({ id }: { id: string }) {
                       <CardContent className="p-3 flex items-center gap-2">
                         <p className="text-sm font-medium">{s.worker.display_name} <span className="text-xs text-[#5C5C5C]">· {teamLabel(lang, s.teamName)}</span></p>
                         <Badge className={levelBadge(s.level)}>{t(lang, `console.level.${s.level}`)}</Badge>
+                        {actionsByWorker.has(s.worker.id) && <span className="text-xs text-green-700">{t(lang, "console.done")} · {actionsByWorker.get(s.worker.id)![0].note ?? t(lang, "console.noNote")}</span>}
                         <span className="text-xs text-[#5C5C5C] ml-auto">{t(lang, "console.points", { n: String(s.points) })}</span>
                       </CardContent>
                     </Card>

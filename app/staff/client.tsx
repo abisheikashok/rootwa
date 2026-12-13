@@ -15,6 +15,7 @@ import { guardRole } from "@/lib/role-guard";
 
 type Tab = "inbox" | "risk";
 type ScoredWorker = ReturnType<typeof scoreWorker> & { worker: Worker; teamName: string };
+type PayslipRow = { month: string; overtime_hours: number; overtime_pay: number; net_pay: number };
 
 export default function StaffClient() {
   const [lang, setLang] = useConsoleLang();
@@ -31,6 +32,7 @@ export default function StaffClient() {
   const [markNote, setMarkNote] = useState("");
   const [marking, setMarking] = useState(false);
   const [answeringId, setAnsweringId] = useState<string | null>(null);
+  const [doneMessage, setDoneMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const guard = await guardRole({ allowedRoles: ["staff","admin"] });
@@ -67,11 +69,11 @@ export default function StaffClient() {
       ]);
       const answerList = (answers ?? []) as { worker_id: string; topic: string; score: number; created_at: string; comment: string | null }[];
       const activityMap = new Map<string, string>((activities ?? []).map((a: { worker_id: string; last_checkin_at: string }) => [a.worker_id, a.last_checkin_at]));
-      const actionList = (acts ?? []) as { worker_id: string; issue_type: string; done_at: string; note: string | null }[];
-      const openCountByWorker = new Map<string, number>();
-      for (const q of (qs ?? []) as { worker_id: string }[]) openCountByWorker.set(q.worker_id, (openCountByWorker.get(q.worker_id) ?? 0) + 1);
-      const payslipMap = new Map<string, { thisMonth?: { overtime_hours: number; overtime_pay: number; net_pay: number }; lastMonth?: { overtime_hours: number; overtime_pay: number; net_pay: number } }>();
-      for (const p of (allPayslips ?? []) as { worker_id: string; overtime_hours: number; overtime_pay: number; net_pay: number }[]) {
+      const actionList = (acts ?? []) as { worker_id: string; issue_type: string; done_at: string; done_by: string | null; note: string | null }[];
+      const openByWorker = new Map<string, string[]>();
+      for (const q of (qs ?? []) as { worker_id: string; created_at: string }[]) openByWorker.set(q.worker_id, [...(openByWorker.get(q.worker_id) ?? []), q.created_at]);
+      const payslipMap = new Map<string, { thisMonth?: PayslipRow; lastMonth?: PayslipRow }>();
+      for (const p of (allPayslips ?? []) as ({ worker_id: string } & PayslipRow)[]) {
         const entry = payslipMap.get(p.worker_id) ?? {};
         if (!entry.thisMonth) entry.thisMonth = p;
         else if (!entry.lastMonth) entry.lastMonth = p;
@@ -89,8 +91,8 @@ export default function StaffClient() {
           lastCheckinAt: activityMap.get(w.id),
           visaExpiry: w.visa_expiry_date ?? undefined,
           renewalStarted: w.renewal_started,
-          actions: actionList.filter((a) => a.worker_id === w.id).map((a) => ({ issue_type: a.issue_type as Issue, done_at: a.done_at })),
-          openQuestions: openCountByWorker.get(w.id),
+          actions: actionList.filter((a) => a.worker_id === w.id).map((a) => ({ issue_type: a.issue_type as Issue, done_at: a.done_at, done_by: a.done_by })),
+          openQuestions: openByWorker.get(w.id),
         });
         return { ...result, worker: w, teamName: teamMap.get(w.team_id ?? "") ?? "—" };
       });
@@ -125,8 +127,11 @@ export default function StaffClient() {
     });
     setMarking(false);
     if (error) { setErr(error.message); return; }
+    const name = workerMap.get(markTarget.workerId)?.display_name ?? "";
+    setDoneMessage(t(lang, "console.markedDone", { name }));
+    setTimeout(() => setDoneMessage(null), 4000);
     setMarkTarget(null); setMarkNote("");
-    load();
+    await load();
   }
 
   const levelBadge = (level: string) => {
@@ -161,6 +166,8 @@ export default function StaffClient() {
       </div>
 
       {err && <p className="mt-3 text-xs text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{err}</p>}
+
+      {doneMessage && <p role="status" className="mt-3 text-sm text-green-800 bg-green-50 border border-green-200 rounded-md px-3 py-2">{doneMessage}</p>}
 
       {tab === "inbox" && (
         <div className="mt-6 space-y-6">

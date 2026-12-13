@@ -2,8 +2,8 @@ import { OVERTIME_PREMIUM, PAY_CHANGE_ALERT, MISSED_CHECKIN_DAYS } from "./confi
 
 export type Issue = "pay" | "hours" | "housing" | "supervisor" | "missed" | "visa";
 type Answer = { topic: Issue; score: number; created_at: string; comment?: string | null };
-type Payslip = { overtime_hours: number; overtime_pay: number; net_pay: number };
-type Action = { issue_type: Issue; done_at: string };
+type Payslip = { month: string; overtime_hours: number; overtime_pay: number; net_pay: number };
+type Action = { issue_type: Issue; done_at: string; done_by?: string | null };
 export type Signal = {
   key: "score" | "dropped" | "netPay" | "otMismatch" | "otUp" | "missed" | "visa" | "questions";
   vars: Record<string, string>;
@@ -27,11 +27,13 @@ export function scoreWorker(p: {
   visaExpiry?: string;
   renewalStarted: boolean;
   actions: Action[];
-  openQuestions?: number;
+  openQuestions?: string[]; // created_at of each open payslip question (staff list only)
 }) {
   const sixWeeksAgo = Date.now() - 42 * 864e5;
   const doneAfter = (issue: Issue, at: string) =>
     p.actions.some((a) => a.issue_type === issue && new Date(a.done_at) > new Date(at));
+  // Payslip signals are cleared by an action taken after that payslip month; a newer payslip raises them again.
+  const payslipDone = (issue: Issue) => !!p.thisMonth && doneAfter(issue, p.thisMonth.month);
   const pts: Record<string, number> = {};
   const reasons: string[] = [];
   // `signals` carries the same reasons as data, so screens can show them in Japanese or English.
@@ -56,25 +58,33 @@ export function scoreWorker(p: {
   }
 
   const t = p.thisMonth, l = p.lastMonth;
-  if (t && l && (l.net_pay - t.net_pay) / l.net_pay > PAY_CHANGE_ALERT) {
+  if (t && l && !payslipDone("pay") && (l.net_pay - t.net_pay) / l.net_pay > PAY_CHANGE_ALERT) {
     const pct = (((l.net_pay - t.net_pay) / l.net_pay) * 100).toFixed(1);
     add("pay", 2, `Net pay −${pct}%`, "netPay", { pct });
   }
-  if (t && Math.abs(t.overtime_pay - t.overtime_hours * p.hourlyRate * OVERTIME_PREMIUM) > 500)
+  if (t && !payslipDone("pay") && Math.abs(t.overtime_pay - t.overtime_hours * p.hourlyRate * OVERTIME_PREMIUM) > 500)
     add("pay", 2, "Overtime pay differs from expected", "otMismatch");
-  if (t && l && l.overtime_hours > 0 && (t.overtime_hours - l.overtime_hours) / l.overtime_hours > 0.3) {
+  if (t && l && !payslipDone("hours") && l.overtime_hours > 0 && (t.overtime_hours - l.overtime_hours) / l.overtime_hours > 0.3) {
     const pct = String(Math.round(((t.overtime_hours - l.overtime_hours) / l.overtime_hours) * 100));
     add("hours", 1, `Overtime up ${pct}%`, "otUp", { pct });
   }
 
-  if (!p.lastCheckinAt || Date.now() - +new Date(p.lastCheckinAt) > MISSED_CHECKIN_DAYS * 864e5)
+  // A follow-up on a missed check-in counts for one check-in period, then the flag returns.
+  const missedSince = new Date(Date.now() - MISSED_CHECKIN_DAYS * 864e5).toISOString();
+  if (!doneAfter("missed", missedSince) && (!p.lastCheckinAt || +new Date(p.lastCheckinAt) < +new Date(missedSince)))
     add("missed", 2, "No check-in for 4+ weeks", "missed");
   if (p.visaExpiry && !p.renewalStarted) {
     const days = Math.ceil((+new Date(p.visaExpiry) - Date.now()) / 864e5);
-    if (days <= 60) add("visa", 2, `Visa ends in ${days} days`, "visa", { days: String(days) });
+    // Only an action taken for this expiry date clears it.
+    const visaWindow = new Date(+new Date(p.visaExpiry) - 90 * 864e5).toISOString();
+    if (days <= 60 && !doneAfter("visa", visaWindow)) add("visa", 2, `Visa ends in ${days} days`, "visa", { days: String(days) });
   }
-  if (p.openQuestions)
-    add("pay", Math.min(p.openQuestions, 3), `${p.openQuestions} payslip question(s)`, "questions", { count: String(p.openQuestions) });
+  // Managers cannot see questions, so only a support staff action clears them.
+  const questions = (p.openQuestions ?? []).filter(
+    (at) => !p.actions.some((a) => a.issue_type === "pay" && a.done_by === "Support staff" && new Date(a.done_at) > new Date(at)),
+  ).length;
+  if (questions)
+    add("pay", Math.min(questions, 3), `${questions} payslip question(s)`, "questions", { count: String(questions) });
 
   const points = Object.values(pts).reduce((s, n) => s + n, 0);
   const issue = (Object.entries(pts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null) as Issue | null;
