@@ -175,6 +175,9 @@
       "Indonesia": "Indonesia",
       "Nepal": "Nepal"
     },
-    "markedDone": "Marked done for {name}. They have been notified."
+    "markedDone": "Marked done for {name}. They have been notified.",
+    "translating": "Translating…",
+    "machineTranslation": "machine translation",
+    "translationFailed": "Translation unavailable. The original is shown."
   }
 }

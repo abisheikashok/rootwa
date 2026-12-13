@@ -128,7 +128,7 @@ LINE integration (use a web link) · real payroll connectors · platform licensi
   - Any line changed by more than 10% → highlight it and show the difference in yen.
   - `overtime_pay` differs from `overtime_hours × hourly_rate × OVERTIME_PREMIUM` by more than ¥500 → “Overtime looks different from expected. Ask about it.” (`OVERTIME_PREMIUM = 1.25` is a setting; legal rate **to verify**.)
 - Every payslip screen shows **“Explanation, not legal advice.”**
-- No AI anywhere in the prototype: all explanations, flags and scores come from fixed rules. Free-text comments are shown in the language they were written in.
+- Explanations, flags, scores and suggested actions come from fixed rules, not AI. The one AI feature is translation: employer and staff screens show each shared comment or payslip question as written, with a machine translation (aiand.com, `app/api/translate`) underneath. `group_only` comments are never sent.
 
 ### 5.3 Risk scoring (deterministic, explainable)
 Signals from the last 6 weeks. The **employer list** uses only `manager` answers plus employer-held data; the **staff list** also uses `staff` answers and payslip questions.
@@ -177,7 +177,7 @@ Workers and students never pay. No placement in Phase 1. Nothing depends on a pa
 | PDF | **Print page + browser “Save as PDF”** | No PDF library |
 | Deploy | **Vercel** | Live link for judges in minutes |
 
-Not used: Prisma (Supabase does that job), a separate backend, native mobile apps, AI APIs.
+Not used: Prisma (Supabase does that job), a separate backend, native mobile apps. The only AI API is aiand.com, for comment translation.
 
 ---
 
@@ -197,6 +197,7 @@ npx shadcn@latest add button card badge table tabs dialog textarea select
 NEXT_PUBLIC_SUPABASE_URL=https://mwcrahwayrgrtuujwlnr.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_Ao-oG_KQa8nvggYvPeeI3Q_1geng6lr
 ```
+- Comment translation also needs `AI_API_KEY` (from aiand.com). It is a secret: no `NEXT_PUBLIC_` prefix, never in git, and add it on Vercel too.
 - The **publishable key** is designed to sit in browser code; RLS protects the data.
 - **Never** put the **secret / service-role key** or the database password in the code, in this README or in chat. The app does not need them.
 - `.env.local` is already in `.gitignore`. On Vercel, add the same variables under **Project → Settings → Environment Variables**.

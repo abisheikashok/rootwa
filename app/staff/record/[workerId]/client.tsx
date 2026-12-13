@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import LangSelect from "@/components/LangSelect";
+import TranslatedComment from "@/components/TranslatedComment";
 import { t } from "@/lib/i18n";
 import { useConsoleLang, teamLabel, formatDate, doneByLabel } from "@/lib/console-i18n";
 import type { Worker } from "@/lib/types";
@@ -14,9 +15,9 @@ export default function RecordClient({ workerId }: { workerId: string }) {
   const [worker, setWorker] = useState<Worker | null>(null);
   const [employerName, setEmployerName] = useState("");
   const [teamName, setTeamName] = useState("");
-  const [answers, setAnswers] = useState<{ topic: string; score: number; comment: string | null; visibility: string; created_at: string }[]>([]);
+  const [answers, setAnswers] = useState<{ id: string; topic: string; score: number; comment: string | null; visibility: string; created_at: string }[]>([]);
   const [actions, setActions] = useState<{ issue_type: string; suggested_text: string | null; note: string | null; done_by: string | null; done_at: string; helped: boolean | null }[]>([]);
-  const [questions, setQuestions] = useState<{ line_key: string; text: string | null; status: string; created_at: string }[]>([]);
+  const [questions, setQuestions] = useState<{ id: string; line_key: string; text: string | null; status: string; created_at: string }[]>([]);
   const [checkinTimes, setCheckinTimes] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -112,7 +113,10 @@ export default function RecordClient({ workerId }: { workerId: string }) {
                 <p className="text-xs font-semibold text-[#5C5C5C]">{t(lang, "console.sharedOnly")}</p>
                 <div className="mt-2 space-y-1">
                   {answers.map((a, i) => (
-                    <p key={i} className="text-sm">{t(lang, `console.topic.${a.topic}`)} {a.score}/5 · {t(lang, "console.sharedWith", { who: t(lang, `checkin.visibility.${a.visibility}`) })}{a.comment ? ` · “${a.comment}”` : ""} <span className="text-xs text-[#5C5C5C]">· {formatDate(lang, a.created_at)}</span></p>
+                    <div key={i} className="text-sm">
+                      <p>{t(lang, `console.topic.${a.topic}`)} {a.score}/5 · {t(lang, "console.sharedWith", { who: t(lang, `checkin.visibility.${a.visibility}`) })} <span className="text-xs text-[#5C5C5C]">· {formatDate(lang, a.created_at)}</span></p>
+                      {a.comment && <TranslatedComment kind="answer" id={a.id} text={a.comment} lang={lang} />}
+                    </div>
                   ))}
                 </div>
               </div>
@@ -143,7 +147,10 @@ export default function RecordClient({ workerId }: { workerId: string }) {
             {openQuestions.length === 0 ? <p className="text-sm text-[#5C5C5C]">{t(lang, "console.noQuestions")}</p> : (
               <div className="space-y-1">
                 {openQuestions.map((q, i) => (
-                  <p key={i} className="text-sm">{t(lang, `payslip.shortTitle.${q.line_key}`)}: {q.text ?? ""} <span className="text-xs text-[#5C5C5C]">· {formatDate(lang, q.created_at)}</span></p>
+                  <div key={i} className="text-sm">
+                    <p>{t(lang, `payslip.shortTitle.${q.line_key}`)} <span className="text-xs text-[#5C5C5C]">· {formatDate(lang, q.created_at)}</span></p>
+                    {q.text && <TranslatedComment kind="question" id={q.id} text={q.text} lang={lang} />}
+                  </div>
                 ))}
               </div>
             )}

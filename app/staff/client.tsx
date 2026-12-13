@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import LangSelect from "@/components/LangSelect";
+import TranslatedComment from "@/components/TranslatedComment";
 import { t } from "@/lib/i18n";
 import { useConsoleLang, teamLabel, reasonLabel, formatDate } from "@/lib/console-i18n";
 import type { Worker } from "@/lib/types";
@@ -182,7 +183,7 @@ export default function StaffClient() {
                     <Card key={a.id}>
                       <CardContent className="p-3">
                         <p className="text-sm font-medium">{w?.display_name ?? a.worker_id} <span className="text-xs text-[#5C5C5C] font-normal">· {empName} · {t(lang, `console.topic.${a.topic}`)} · {a.score}/5 · {t(lang, "console.sharedWith", { who: t(lang, `checkin.visibility.${a.visibility}`) })}</span></p>
-                        {a.comment && <p className="text-sm mt-1">“{a.comment}”</p>}
+                        {a.comment && <TranslatedComment kind="answer" id={a.id} text={a.comment} lang={lang} />}
                         <p className="text-xs text-[#5C5C5C] mt-1">{formatDate(lang, a.created_at)}</p>
                       </CardContent>
                     </Card>
@@ -203,7 +204,7 @@ export default function StaffClient() {
                       <CardContent className="p-3 flex items-start justify-between gap-2">
                         <div>
                           <p className="text-sm font-medium">{w?.display_name ?? q.worker_id} <span className="text-xs text-[#5C5C5C] font-normal">· {t(lang, `payslip.shortTitle.${q.line_key}`)}</span></p>
-                          <p className="text-sm mt-1">{q.text ?? t(lang, "console.noText")}</p>
+                          {q.text ? <TranslatedComment kind="question" id={q.id} text={q.text} lang={lang} /> : <p className="text-sm mt-1">{t(lang, "console.noText")}</p>}
                           <p className="text-xs text-[#5C5C5C] mt-1">{formatDate(lang, q.created_at)}</p>
                         </div>
                         <Button size="sm" variant="outline" disabled={answeringId === q.id} onClick={() => markAnswered(q.id)} className="shrink-0 min-h-[36px]">{answeringId === q.id ? "…" : t(lang, "console.answered")}</Button>
