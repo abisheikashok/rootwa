@@ -56,6 +56,12 @@
     "title": "Đã xảy ra chuyện gì",
     "actionDone": "Phản hồi về {issue} của bạn đã được xử lý: “{note}”"
   },
+  "nudge": {
+    "1": "Phần hỏi thăm 2 phút của bạn đã sẵn sàng.",
+    "2": "Nhắc nhẹ: phần hỏi thăm 2 phút của bạn vẫn đang chờ.",
+    "3": "Nhắc lần cuối: phần hỏi thăm của bạn vẫn chưa hoàn thành. Chỉ mất 2 phút.",
+    "start": "Bắt đầu"
+  },
   "common": {
     "free": "Miễn phí. Không cần giấy tờ tùy thân.",
     "send": "Gửi",
@@ -67,5 +73,8 @@
     "translate": "Dịch",
     "showOriginal": "Xem gốc",
     "overtimeHours": "{hours} giờ · tháng trước {last} giờ"
+  }
+}
+    "no": "Không"
   }
 }
