@@ -19,13 +19,14 @@ export type Worker = {
   renewal_started: boolean;
   start_date: string | null;
   hourly_rate: number;
+  employee_code: string | null;
 };
 export type Payslip = {
   id: string;
   worker_id: string;
   month: string;
   base_pay: number;
-  overtime_hours: number;
+  overtime_hours: number | null; // null when the payslip does not show hours
   overtime_pay: number;
   health_insurance: number;
   pension: number;
@@ -36,6 +37,29 @@ export type Payslip = {
   utilities: number;
   meals: number;
   other: number;
+  position_allowance: number;
+  qualification_allowance: number;
+  housing_allowance: number;
+  family_allowance: number;
+  commute_allowance: number;
+  travel_reimbursement: number;
+  child_support: number;
+  savings: number;
+  union_fee: number;
+  year_end_refund: number;
+  year_end_collection: number;
+  other_adjustment: number;
+  days_worked: number | null;
+  days_absent: number | null;
+  paid_leave_used: number | null;
+  paid_leave_left: number | null;
+  pay_date: string | null;
+  printed_net_pay: number | null;
+  printed_taxable_total: number | null;
+  printed_nontaxable_total: number | null;
+  printed_gross_total: number | null;
+  printed_deductions_total: number | null;
+  printed_adjustment_total: number | null;
   net_pay: number;
 };
 export type PayslipQuestion = {

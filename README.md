@@ -128,7 +128,7 @@ LINE integration (use a web link) · real payroll connectors · platform licensi
   - Any line changed by more than 10% → highlight it and show the difference in yen.
   - `overtime_pay` differs from `overtime_hours × hourly_rate × OVERTIME_PREMIUM` by more than ¥500 → “Overtime looks different from expected. Ask about it.” (`OVERTIME_PREMIUM = 1.25` is a setting; legal rate **to verify**.)
 - Every payslip screen shows **“Explanation, not legal advice.”**
-- Explanations, flags, scores and suggested actions come from fixed rules, not AI. The one AI feature is translation: employer and staff screens show each shared comment or payslip question as written, with a machine translation (aiand.com, `app/api/translate`) underneath. `group_only` comments are never sent.
+- Explanations, flags, scores and suggested actions come from fixed rules, not AI. AI is used in two places. Payslip upload (`/staff/payslips`, `/employer/[id]/payslips`) reads PDF or image payslips into a form that a person checks before saving. Translation: employer and staff screens show each shared comment or payslip question as written, with a machine translation (aiand.com, `app/api/translate`) underneath. `group_only` comments are never sent.
 
 ### 5.3 Risk scoring (deterministic, explainable)
 Signals from the last 6 weeks. The **employer list** uses only `manager` answers plus employer-held data; the **staff list** also uses `staff` answers and payslip questions.
@@ -177,7 +177,7 @@ Workers and students never pay. No placement in Phase 1. Nothing depends on a pa
 | PDF | **Print page + browser “Save as PDF”** | No PDF library |
 | Deploy | **Vercel** | Live link for judges in minutes |
 
-Not used: Prisma (Supabase does that job), a separate backend, native mobile apps. The only AI API is aiand.com, for comment translation.
+Not used: Prisma (Supabase does that job), a separate backend, native mobile apps. The only AI API is aiand.com, for payslip reading and comment translation.
 
 ---
 
@@ -197,7 +197,7 @@ npx shadcn@latest add button card badge table tabs dialog textarea select
 NEXT_PUBLIC_SUPABASE_URL=https://mwcrahwayrgrtuujwlnr.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_Ao-oG_KQa8nvggYvPeeI3Q_1geng6lr
 ```
-- Comment translation also needs `AI_API_KEY` (from aiand.com). It is a secret: no `NEXT_PUBLIC_` prefix, never in git, and add it on Vercel too.
+- Payslip reading and comment translation need `AI_API_KEY` (from aiand.com). It is a secret: no `NEXT_PUBLIC_` prefix, never in git, and add it on Vercel too.
 - The **publishable key** is designed to sit in browser code; RLS protects the data.
 - **Never** put the **secret / service-role key** or the database password in the code, in this README or in chat. The app does not need them.
 - `.env.local` is already in `.gitignore`. On Vercel, add the same variables under **Project → Settings → Environment Variables**.
@@ -630,6 +630,8 @@ Then confirm the lock: `checkin_answers` has rows in the **Table Editor**, but `
 
 ### 8.5 Auth migration: `supabase/auth-migration.sql`
 Run this after §8.3 to add the `profiles` table and role-based policies. Follow `docs/AUTH_SETUP.md` step by step. Running §8.3 again drops and rebuilds the tables, so run the auth migration again afterwards.
+
+Then run `supabase/payslip-upload-migration.sql`, which adds the extra payslip fields, employee numbers and permission to save payslips.
 
 ---
 

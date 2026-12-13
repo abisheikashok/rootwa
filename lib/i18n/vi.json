@@ -18,7 +18,19 @@
       "utilities": "Tiền điện nước: điện, ga và nước cho phòng của bạn.",
       "meals": "Tiền ăn: bữa ăn do công ty cung cấp.",
       "other": "Các khoản trừ khác: hỏi nhân viên hỗ trợ xem đây là gì.",
-      "net_pay": "Tiền nhận về: số tiền được chuyển vào tài khoản ngân hàng của bạn."
+      "net_pay": "Tiền nhận về: số tiền được chuyển vào tài khoản ngân hàng của bạn.",
+      "position_allowance": "Phụ cấp chức vụ: tiền thêm cho chức vụ của bạn.",
+      "qualification_allowance": "Phụ cấp chứng chỉ: tiền thêm cho bằng cấp hoặc chứng chỉ bạn có.",
+      "housing_allowance": "Phụ cấp nhà ở: tiền hỗ trợ tiền thuê nhà.",
+      "family_allowance": "Phụ cấp gia đình: tiền thêm nếu bạn nuôi người thân.",
+      "commute_allowance": "Phụ cấp đi lại: tiền đi làm.",
+      "travel_reimbursement": "Hoàn tiền đi lại: trả lại tiền đi công tác bạn đã ứng trước.",
+      "savings": "Tiền tiết kiệm: tiền trích từ lương để dành cho bạn.",
+      "union_fee": "Phí công đoàn: phí thành viên công đoàn lao động.",
+      "year_end_refund": "Hoàn thuế cuối năm: trả lại thuế bạn đã nộp thừa.",
+      "year_end_collection": "Nộp thêm thuế cuối năm: thuế còn thiếu của năm nay.",
+      "other_adjustment": "Điều chỉnh khác: hỏi nhân viên hỗ trợ xem đây là gì.",
+      "child_support": "Đóng góp hỗ trợ nuôi con: thu cùng bảo hiểm y tế để hỗ trợ các gia đình có con."
     },
     "shortTitle": {
       "base_pay": "Lương cơ bản",
@@ -32,7 +44,19 @@
       "utilities": "Tiền điện nước",
       "meals": "Tiền ăn",
       "other": "Khác",
-      "net_pay": "Thực nhận"
+      "net_pay": "Thực nhận",
+      "position_allowance": "Phụ cấp chức vụ",
+      "qualification_allowance": "Phụ cấp chứng chỉ",
+      "housing_allowance": "Phụ cấp nhà ở",
+      "family_allowance": "Phụ cấp gia đình",
+      "commute_allowance": "Phụ cấp đi lại",
+      "travel_reimbursement": "Hoàn tiền đi lại",
+      "savings": "Tiền tiết kiệm",
+      "union_fee": "Phí công đoàn",
+      "year_end_refund": "Hoàn thuế cuối năm",
+      "year_end_collection": "Nộp thêm thuế cuối năm",
+      "other_adjustment": "Điều chỉnh khác",
+      "child_support": "Đóng góp hỗ trợ nuôi con"
     }
   },
   "checkin": {
@@ -72,6 +96,7 @@
     "noData": "Chưa có dữ liệu",
     "translate": "Dịch",
     "showOriginal": "Xem gốc",
-    "overtimeHours": "{hours} giờ · tháng trước {last} giờ"
+    "overtimeHours": "{hours} giờ · tháng trước {last} giờ",
+    "overtimeHoursOnly": "{hours} giờ"
   }
 }

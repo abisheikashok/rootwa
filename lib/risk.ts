@@ -2,7 +2,7 @@ import { OVERTIME_PREMIUM, PAY_CHANGE_ALERT, MISSED_CHECKIN_DAYS } from "./confi
 
 export type Issue = "pay" | "hours" | "housing" | "supervisor" | "missed" | "visa";
 type Answer = { topic: Issue; score: number; created_at: string; comment?: string | null };
-type Payslip = { month: string; overtime_hours: number; overtime_pay: number; net_pay: number };
+type Payslip = { month: string; overtime_hours: number | null; overtime_pay: number; net_pay: number };
 type Action = { issue_type: Issue; done_at: string; done_by?: string | null };
 export type Signal = {
   key: "score" | "dropped" | "netPay" | "otMismatch" | "otUp" | "missed" | "visa" | "questions";
@@ -62,9 +62,9 @@ export function scoreWorker(p: {
     const pct = (((l.net_pay - t.net_pay) / l.net_pay) * 100).toFixed(1);
     add("pay", 2, `Net pay −${pct}%`, "netPay", { pct });
   }
-  if (t && !payslipDone("pay") && Math.abs(t.overtime_pay - t.overtime_hours * p.hourlyRate * OVERTIME_PREMIUM) > 500)
+  if (t && t.overtime_hours !== null && !payslipDone("pay") && Math.abs(t.overtime_pay - t.overtime_hours * p.hourlyRate * OVERTIME_PREMIUM) > 500)
     add("pay", 2, "Overtime pay differs from expected", "otMismatch");
-  if (t && l && !payslipDone("hours") && l.overtime_hours > 0 && (t.overtime_hours - l.overtime_hours) / l.overtime_hours > 0.3) {
+  if (t && l && t.overtime_hours !== null && l.overtime_hours !== null && !payslipDone("hours") && l.overtime_hours > 0 && (t.overtime_hours - l.overtime_hours) / l.overtime_hours > 0.3) {
     const pct = String(Math.round(((t.overtime_hours - l.overtime_hours) / l.overtime_hours) * 100));
     add("hours", 1, `Overtime up ${pct}%`, "otUp", { pct });
   }

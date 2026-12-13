@@ -193,10 +193,12 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
                           <p className="text-xs font-semibold uppercase tracking-wide text-[#5C5C5C]">{t(lang, `payslip.shortTitle.${line.key}`) || line.key.replace(/_/g, " ")}</p>
                           <p className="text-sm mt-1">{t(lang, `payslip.lines.${line.key}`)}</p>
                           {line.key === "overtime_pay" && line.overtimeHours !== undefined && (
-                            <p className="text-xs text-[#5C5C5C] mt-1">{t(lang, "common.overtimeHours", { hours: String(line.overtimeHours), last: String(Number(previous?.overtime_hours ?? 0)) })}</p>
+                            <p className="text-xs text-[#5C5C5C] mt-1">{previous && previous.overtime_hours !== null
+                              ? t(lang, "common.overtimeHours", { hours: String(line.overtimeHours), last: String(Number(previous.overtime_hours)) })
+                              : t(lang, "common.overtimeHoursOnly", { hours: String(line.overtimeHours) })}</p>
                           )}
                           {line.changed && line.diff !== 0 && (
-                            <p className={`text-xs font-medium mt-1 ${line.diff > 0 ? "text-amber-700" : "text-[#FF810F]"}`}>{t(lang, "common.lastMonth", { amount: formatYenAbs((line as any).prevAmount) })} · {formatYen(line.diff)}</p>
+                            <p className={`text-xs font-medium mt-1 ${line.diff > 0 ? "text-amber-700" : "text-[#FF810F]"}`}>{t(lang, "common.lastMonth", { amount: formatYenAbs(line.prevAmount) })} · {formatYen(line.diff)}</p>
                           )}
                         </div>
                         <p className="text-sm font-semibold whitespace-nowrap">{formatYenAbs(line.amount)}</p>

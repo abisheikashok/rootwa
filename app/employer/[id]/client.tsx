@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { scoreWorker, type Issue } from "@/lib/risk";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { guardRole } from "@/lib/role-guard";
 type Tab = "atrisk" | "visa" | "trends";
 type ScoredWorker = ReturnType<typeof scoreWorker> & { worker: Worker; teamName: string };
 type Comment = { id: string; worker_id: string; topic: string; score: number; comment: string | null; created_at: string };
-type PayslipRow = { month: string; overtime_hours: number; overtime_pay: number; net_pay: number };
+type PayslipRow = { month: string; overtime_hours: number | null; overtime_pay: number; net_pay: number };
 
 export default function EmployerClient({ id }: { id: string }) {
   const [lang, setLang] = useConsoleLang();
@@ -189,7 +190,10 @@ export default function EmployerClient({ id }: { id: string }) {
           <h1 className="font-oswald font-bold uppercase text-2xl tracking-wide">{employerName || t(lang, "console.employer")} · {t(lang, "console.dashboard")}</h1>
           <p className="text-sm text-[#5C5C5C] mt-1">{t(lang, "console.refreshNote")}</p>
         </div>
-        <LangSelect lang={lang} onChange={setLang} />
+        <div className="flex items-center gap-2">
+          <Link href={`/employer/${id}/payslips`} className="text-sm font-medium border rounded-md px-3 bg-white hover:bg-[#FFFAF2] min-h-[36px] flex items-center">{t(lang, "console.upload.title")}</Link>
+          <LangSelect lang={lang} onChange={setLang} />
+        </div>
       </div>
 
       <div className="flex gap-2 mt-4">
