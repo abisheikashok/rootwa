@@ -145,7 +145,7 @@ Signals from the last 6 weeks. The **employer list** uses only `manager` answers
 | Payslip question sent (open) | +1 each, max +3 | pay | – | ✓ |
 
 **Level:** 0–2 Low · 3–5 Medium · 6+ High. The UI always lists the reasons (“Housing 2/5, shared with you · Net pay −14.7%”).
-**After Mark done:** answer signals older than the action’s `done_at` for the same issue type stop counting, so the flag clears until a new signal arrives.
+**After Mark done:** signals of the same issue type that existed before the action’s `done_at` stop counting (check-in answers, payslip changes, visa reminder, missed check-in), so the flag clears until a new signal arrives. A newer answer or payslip raises it again; a missed check-in returns after 28 days. The visa date stays on the Visa tab. Open payslip questions are cleared only by a support staff action.
 
 ### 5.4 One suggested action
 Use the issue type with the most points:
