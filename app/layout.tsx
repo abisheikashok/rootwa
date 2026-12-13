@@ -16,7 +16,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <div className="min-h-screen flex flex-col">
           <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b">
             <div className="mx-auto max-w-6xl px-4 h-12 flex items-center justify-between gap-2">
-              <Link href="/" className="font-oswald font-bold tracking-widest text-sm shrink-0">ROOTWA</Link>
+              <Link href="/" className="shrink-0 flex items-center gap-2">
+                <img src="/logo.png" alt="Rootwa logo" className="h-7 w-auto" style={{ height: '1.75rem' }} />
+                <span className="sr-only">Rootwa — home</span>
+              </Link>
               <span className="text-xs text-[#5C5C5C] hidden sm:inline">Demo data · fictional</span>
               <AuthHeader />
             </div>
