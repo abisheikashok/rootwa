@@ -22,7 +22,6 @@ export type PayslipLine = {
 };
 
 export type PayslipExplained = {
-  monthLabel: string;
   netPay: number;
   showChangedBanner: boolean;
   netPayDiff: number;
@@ -56,9 +55,19 @@ export function explainPayslip(opts: { current: Payslip; previous?: Payslip | nu
     cur.overtime_hours !== null &&
     Math.abs(cur.overtime_pay - Number(cur.overtime_hours) * hourlyRate * OVERTIME_PREMIUM) > 500;
 
-  const monthLabel = new Date(cur.month).toLocaleDateString("en", { year: "numeric", month: "long" });
+  return { netPay: cur.net_pay, showChangedBanner, netPayDiff, netPayPct, lines, overtimeMismatch };
+}
 
-  return { monthLabel, netPay: cur.net_pay, showChangedBanner, netPayDiff, netPayPct, lines, overtimeMismatch };
+/** "2026-12-01" as a month name in the reader's language. */
+export function formatMonth(month: string, locale: string): string {
+  // UTC, so the 1st of a month never shows as the month before
+  return new Date(month).toLocaleDateString(locale, { year: "numeric", month: "long", timeZone: "UTC" });
+}
+
+/** True when `earlier` is the calendar month right before `later`. */
+export function isMonthBefore(earlier: string, later: string): boolean {
+  const index = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
+  return index(later) - index(earlier) === 1;
 }
 
 export function formatYen(n: number): string {

@@ -57,7 +57,10 @@
       "year_end_collection": "Tambahan pajak akhir tahun",
       "other_adjustment": "Penyesuaian lain",
       "child_support": "Iuran dukungan anak"
-    }
+    },
+    "olderMonth": "Bulan sebelumnya",
+    "newerMonth": "Bulan berikutnya",
+    "chooseMonth": "Pilih bulan"
   },
   "checkin": {
     "title": "Check-in dua menit",

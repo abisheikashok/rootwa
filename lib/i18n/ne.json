@@ -57,7 +57,10 @@
       "year_end_collection": "वर्षान्त थप कर",
       "other_adjustment": "अन्य समायोजन",
       "child_support": "बाल सहयोग योगदान"
-    }
+    },
+    "olderMonth": "अघिल्लो महिना",
+    "newerMonth": "पछिल्लो महिना",
+    "chooseMonth": "महिना छान्नुहोस्"
   },
   "checkin": {
     "title": "दुई-मिनेट चेक-इन",

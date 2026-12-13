@@ -9,6 +9,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import LangSelect from "@/components/LangSelect";
 import TranslatedComment from "@/components/TranslatedComment";
+import { formatMonth } from "@/lib/payslip";
 import { t } from "@/lib/i18n";
 import { useConsoleLang, teamLabel, reasonLabel, formatDate } from "@/lib/console-i18n";
 import type { Worker } from "@/lib/types";
@@ -22,7 +23,7 @@ export default function StaffClient() {
   const [lang, setLang] = useConsoleLang();
   const [tab, setTab] = useState<Tab>("inbox");
   const [staffAnswers, setStaffAnswers] = useState<{ id: string; worker_id: string; employer_id: string; topic: string; score: number; comment: string | null; visibility: string; created_at: string }[]>([]);
-  const [questions, setQuestions] = useState<{ id: string; worker_id: string; payslip_id: string; line_key: string; text: string | null; status: string; created_at: string }[]>([]);
+  const [questions, setQuestions] = useState<{ id: string; worker_id: string; payslip_id: string; line_key: string; text: string | null; status: string; created_at: string; payslips: { month: string } | null }[]>([]);
   const [workerMap, setWorkerMap] = useState<Map<string, Worker>>(new Map());
   const [employerMap, setEmployerMap] = useState<Map<string, string>>(new Map());
   const [scored, setScored] = useState<ScoredWorker[]>([]);
@@ -51,7 +52,7 @@ export default function StaffClient() {
 
       const [{ data: answers }, { data: qs }, { data: records }] = await Promise.all([
         supabase.from("staff_answers").select("*"),
-        supabase.from("payslip_questions").select("*").eq("status", "open").order("created_at", { ascending: false }),
+        supabase.from("payslip_questions").select("*, payslips(month)").eq("status", "open").order("created_at", { ascending: false }),
         supabase.from("support_records").select("*"),
       ]);
       setStaffAnswers((answers ?? []) as typeof staffAnswers);
@@ -206,7 +207,7 @@ export default function StaffClient() {
                     <Card key={q.id}>
                       <CardContent className="p-3 flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-sm font-medium">{w?.display_name ?? q.worker_id} <span className="text-xs text-[#5C5C5C] font-normal">· {t(lang, `payslip.shortTitle.${q.line_key}`)}</span></p>
+                          <p className="text-sm font-medium">{w?.display_name ?? q.worker_id} <span className="text-xs text-[#5C5C5C] font-normal">· {t(lang, `payslip.shortTitle.${q.line_key}`)}{q.payslips && ` · ${formatMonth(q.payslips.month, lang)}`}</span></p>
                           {q.text ? <TranslatedComment kind="question" id={q.id} text={q.text} lang={lang} /> : <p className="text-sm mt-1">{t(lang, "console.noText")}</p>}
                           <p className="text-xs text-[#5C5C5C] mt-1">{formatDate(lang, q.created_at)}</p>
                         </div>

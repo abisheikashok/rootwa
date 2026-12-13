@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { t, LANG_LABEL, type Lang } from "@/lib/i18n";
-import { explainPayslip, formatYen, formatYenAbs } from "@/lib/payslip";
+import { explainPayslip, formatMonth, formatYen, formatYenAbs, isMonthBefore } from "@/lib/payslip";
 import { Button } from "@/components/ui/button";
 import type { Worker, Payslip } from "@/lib/types";
 import { guardRole } from "@/lib/role-guard";
@@ -23,7 +23,8 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
   const [worker, setWorker] = useState<Worker | null>(null);
   const [employerName, setEmployerName] = useState("");
   const [lang, setLang] = useState<Lang>("en");
-  const [payslips, setPayslips] = useState<Payslip[]>([]);
+  const [payslips, setPayslips] = useState<Payslip[]>([]); // newest first
+  const [monthIndex, setMonthIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -58,7 +59,7 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
         const { data: emp } = await supabase.from("employers").select("name").eq("id", ww.employer_id).single();
         if (emp) setEmployerName((emp as { name: string }).name);
       }
-      const { data: ps, error: e2 } = await supabase.from("payslips").select("*").eq("worker_id", id).order("month", { ascending: false }).limit(2);
+      const { data: ps, error: e2 } = await supabase.from("payslips").select("*").eq("worker_id", id).order("month", { ascending: false });
       if (e2) setErr(e2.message);
       else setPayslips((ps ?? []) as Payslip[]);
       refreshNotifications();
@@ -145,9 +146,21 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
   if (err && !worker) return <div className="mx-auto max-w-[420px] px-4 py-8"><p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{err}</p></div>;
   if (!worker) return <div className="mx-auto max-w-[420px] px-4 py-8"><p className="text-sm">Worker not found.</p></div>;
 
-  const current = payslips[0] ?? null;
-  const previous = payslips[1] ?? null;
+  const current = payslips[monthIndex] ?? null;
+  const previous = payslips[monthIndex + 1] ?? null; // the payslip it is compared with
   const explained = current ? explainPayslip({ current, previous, hourlyRate: worker.hourly_rate }) : null;
+
+  // "Last month" only when that is true; otherwise name the month being compared with.
+  const isLastMonth = !!current && !!previous && monthIndex === 0 && isMonthBefore(previous.month, current.month);
+  const compared = (amount: number) =>
+    isLastMonth || !previous
+      ? t(lang, "common.lastMonth", { amount: formatYenAbs(amount) })
+      : `${formatMonth(previous.month, lang)}: ${formatYenAbs(amount)}`;
+
+  function showMonth(index: number) {
+    setMonthIndex(index);
+    setAskKey(null); setAskText(""); setAskSent(null);
+  }
 
   return (
     <div className="mx-auto max-w-[420px] bg-white min-h-[calc(100vh-6rem)] rounded-xl border shadow-sm overflow-hidden">
@@ -177,11 +190,17 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
           <div className="space-y-4">
             {!current || !explained ? <p className="text-sm text-[#5C5C5C]">No payslip yet.</p> : (
               <>
-                <p className="text-xs text-[#5C5C5C]">{explained.monthLabel}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <button type="button" onClick={() => showMonth(monthIndex + 1)} disabled={!previous} aria-label={t(lang, "payslip.olderMonth")} className="border rounded-md min-w-[44px] min-h-[44px] text-lg disabled:opacity-30">‹</button>
+                  <select value={monthIndex} onChange={(e) => showMonth(Number(e.target.value))} aria-label={t(lang, "payslip.chooseMonth")} className="flex-1 border rounded-md bg-white text-sm font-medium text-center min-h-[44px] px-2">
+                    {payslips.map((p, i) => <option key={p.id} value={i}>{formatMonth(p.month, lang)}</option>)}
+                  </select>
+                  <button type="button" onClick={() => showMonth(monthIndex - 1)} disabled={monthIndex === 0} aria-label={t(lang, "payslip.newerMonth")} className="border rounded-md min-w-[44px] min-h-[44px] text-lg disabled:opacity-30">›</button>
+                </div>
                 <div className="text-center py-2">
                   <p className="text-xs uppercase tracking-widest text-[#5C5C5C]">{t(lang, "payslip.lines.net_pay").split(":")[0]}</p>
                   <p className="text-3xl font-bold mt-1">{formatYenAbs(explained.netPay)}</p>
-                  {previous && <p className="text-xs text-[#5C5C5C] mt-1">{t(lang, "common.lastMonth", { amount: formatYenAbs(previous.net_pay) })} · {formatYen(explained.netPayDiff)}</p>}
+                  {previous && <p className="text-xs text-[#5C5C5C] mt-1">{compared(previous.net_pay)} · {formatYen(explained.netPayDiff)}</p>}
                 </div>
                 {explained.showChangedBanner && <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-sm font-medium text-amber-900">{t(lang, "payslip.changed")}</div>}
                 {explained.overtimeMismatch && <div className="bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 text-sm text-orange-900">{t(lang, "payslip.otMismatch")}</div>}
@@ -193,12 +212,12 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
                           <p className="text-xs font-semibold uppercase tracking-wide text-[#5C5C5C]">{t(lang, `payslip.shortTitle.${line.key}`) || line.key.replace(/_/g, " ")}</p>
                           <p className="text-sm mt-1">{t(lang, `payslip.lines.${line.key}`)}</p>
                           {line.key === "overtime_pay" && line.overtimeHours !== undefined && (
-                            <p className="text-xs text-[#5C5C5C] mt-1">{previous && previous.overtime_hours !== null
+                            <p className="text-xs text-[#5C5C5C] mt-1">{isLastMonth && previous && previous.overtime_hours !== null
                               ? t(lang, "common.overtimeHours", { hours: String(line.overtimeHours), last: String(Number(previous.overtime_hours)) })
                               : t(lang, "common.overtimeHoursOnly", { hours: String(line.overtimeHours) })}</p>
                           )}
                           {line.changed && line.diff !== 0 && (
-                            <p className={`text-xs font-medium mt-1 ${line.diff > 0 ? "text-amber-700" : "text-[#FF810F]"}`}>{t(lang, "common.lastMonth", { amount: formatYenAbs(line.prevAmount) })} · {formatYen(line.diff)}</p>
+                            <p className={`text-xs font-medium mt-1 ${line.diff > 0 ? "text-amber-700" : "text-[#FF810F]"}`}>{compared(line.prevAmount)} · {formatYen(line.diff)}</p>
                           )}
                         </div>
                         <p className="text-sm font-semibold whitespace-nowrap">{formatYenAbs(line.amount)}</p>

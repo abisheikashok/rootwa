@@ -56,7 +56,10 @@
       "year_end_collection": "Year-end tax payment",
       "other_adjustment": "Other adjustment",
       "child_support": "Child support contribution"
-    }
+    },
+    "olderMonth": "Older month",
+    "newerMonth": "Newer month",
+    "chooseMonth": "Choose a month"
   },
   "checkin": {
     "title": "Two-minute check-in",
