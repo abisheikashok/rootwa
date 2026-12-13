@@ -14,6 +14,7 @@ export const PAYSLIP_LINE_KEYS: PayslipLineKey[] = [
 export type PayslipLine = {
   key: PayslipLineKey;
   amount: number;
+  prevAmount: number;
   diff: number; // this - last (0 if no last)
   changed: boolean; // |diff| / |last_amount| > 10% (skip if last is 0)
   overtimeHours?: number;
@@ -46,7 +47,7 @@ export function explainPayslip(opts: { current: Payslip; previous?: Payslip | nu
     const diff = prev ? amount - prevAmount : 0;
     const changed = !!prev && prevAmount !== 0 && Math.abs(diff) / Math.abs(prevAmount) > PAY_CHANGE_ALERT;
     const extra: Partial<PayslipLine> = k === "overtime_pay" ? { overtimeHours: Number(cur.overtime_hours) } : {};
-    return { key: k, amount, diff, changed, ...extra } as PayslipLine;
+    return { key: k, amount, prevAmount, diff, changed, ...extra } as PayslipLine;
   });
 
   const overtimeExpected = Number(cur.overtime_hours) * hourlyRate * OVERTIME_PREMIUM;

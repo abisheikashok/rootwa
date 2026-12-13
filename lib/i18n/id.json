@@ -19,12 +19,35 @@
       "meals": "Makanan: makanan yang disediakan perusahaan.",
       "other": "Potongan lain: tanyakan kepada staf pendukung apa ini.",
       "net_pay": "Gaji bersih: uang yang dibayarkan ke rekening bank Anda."
+    },
+    "shortTitle": {
+      "base_pay": "Gaji pokok",
+      "overtime_pay": "Lembur",
+      "health_insurance": "Asuransi kesehatan",
+      "pension": "Pensiun",
+      "employment_insurance": "Asuransi kerja",
+      "income_tax": "Pajak penghasilan",
+      "resident_tax": "Pajak penduduk",
+      "dorm_rent": "Sewa asrama",
+      "utilities": "Utilitas",
+      "meals": "Makanan",
+      "other": "Lainnya",
+      "net_pay": "Gaji bersih"
     }
   },
   "checkin": {
     "title": "Check-in dua menit",
-    "topics": { "pay": "Gaji saya", "hours": "Jam kerja saya", "housing": "Tempat tinggal saya", "supervisor": "Atasan saya" },
-    "visibility": { "group_only": "Hanya tren grup", "staff": "Staf pendukung", "manager": "Manajer saya" },
+    "topics": {
+      "pay": "Gaji saya",
+      "hours": "Jam kerja saya",
+      "housing": "Tempat tinggal saya",
+      "supervisor": "Atasan saya"
+    },
+    "visibility": {
+      "group_only": "Hanya tren grup",
+      "staff": "Staf pendukung",
+      "manager": "Manajer saya"
+    },
     "offerHelp": "Apakah Anda ingin staf pendukung membantu? Hanya mereka yang akan melihatnya.",
     "helped": "Apakah ini membantu?",
     "thanks": "Terima kasih. Jawaban Anda membantu menjaga tempat kerja tetap baik."
@@ -33,5 +56,16 @@
     "title": "Apa yang terjadi",
     "actionDone": "Masukan Anda tentang {issue} telah ditindaklanjuti: “{note}”"
   },
-  "common": { "free": "Gratis. Tidak perlu KTP.", "send": "Kirim", "yes": "Ya", "no": "Tidak" }
+  "common": {
+    "free": "Gratis. Tidak perlu KTP.",
+    "send": "Kirim",
+    "yes": "Ya",
+    "no": "Tidak",
+    "lastMonth": "Bulan lalu: {amount}",
+    "vsLastMonth": "vs bulan lalu: {amount}",
+    "noData": "Belum ada data",
+    "translate": "Terjemahkan",
+    "showOriginal": "Lihat asli",
+    "overtimeHours": "{hours} jam · bulan lalu {last} jam"
+  }
 }

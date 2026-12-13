@@ -3,4 +3,6 @@ node_modules/
 .DS_Store
 __pycache__/
 .env.local
-.next
+.next/
+.next-dev/
+*.tsbuildinfo

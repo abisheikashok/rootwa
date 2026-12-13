@@ -181,7 +181,7 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
                 <div className="text-center py-2">
                   <p className="text-xs uppercase tracking-widest text-[#5C5C5C]">{t(lang, "payslip.lines.net_pay").split(":")[0]}</p>
                   <p className="text-3xl font-bold mt-1">{formatYenAbs(explained.netPay)}</p>
-                  {previous && <p className="text-xs text-[#5C5C5C] mt-1">Last month {formatYenAbs(previous.net_pay)} · {formatYen(explained.netPayDiff)}</p>}
+                  {previous && <p className="text-xs text-[#5C5C5C] mt-1">{t(lang, "common.lastMonth", { amount: formatYenAbs(previous.net_pay) })} · {formatYen(explained.netPayDiff)}</p>}
                 </div>
                 {explained.showChangedBanner && <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 text-sm font-medium text-amber-900">{t(lang, "payslip.changed")}</div>}
                 {explained.overtimeMismatch && <div className="bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 text-sm text-orange-900">{t(lang, "payslip.otMismatch")}</div>}
@@ -190,13 +190,13 @@ export default function WorkerClient({ id, initialTab = "payslip" }: { id: strin
                     <div key={line.key} className={`rounded-lg border p-3 ${line.changed ? "border-[#FF810F] bg-[#FFFAF2]" : "bg-white"}`}>
                       <div className="flex justify-between gap-2">
                         <div className="flex-1">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-[#5C5C5C]">{line.key.replace(/_/g, " ")}</p>
+                          <p className="text-xs font-semibold uppercase tracking-wide text-[#5C5C5C]">{t(lang, `payslip.shortTitle.${line.key}`) || line.key.replace(/_/g, " ")}</p>
                           <p className="text-sm mt-1">{t(lang, `payslip.lines.${line.key}`)}</p>
                           {line.key === "overtime_pay" && line.overtimeHours !== undefined && (
-                            <p className="text-xs text-[#5C5C5C] mt-1">{line.overtimeHours} hours{previous ? ` · last ${Number((payslips[1] as Payslip | undefined)?.overtime_hours ?? 0)}h` : ""}</p>
+                            <p className="text-xs text-[#5C5C5C] mt-1">{t(lang, "common.overtimeHours", { hours: String(line.overtimeHours), last: String(Number(previous?.overtime_hours ?? 0)) })}</p>
                           )}
                           {line.changed && line.diff !== 0 && (
-                            <p className={`text-xs font-medium mt-1 ${line.diff > 0 ? "text-amber-700" : "text-[#FF810F]"}`}>{formatYen(line.diff)} vs last month</p>
+                            <p className={`text-xs font-medium mt-1 ${line.diff > 0 ? "text-amber-700" : "text-[#FF810F]"}`}>{t(lang, "common.lastMonth", { amount: formatYenAbs((line as any).prevAmount) })} · {formatYen(line.diff)}</p>
                           )}
                         </div>
                         <p className="text-sm font-semibold whitespace-nowrap">{formatYenAbs(line.amount)}</p>

@@ -19,6 +19,20 @@
       "meals": "Tiền ăn: bữa ăn do công ty cung cấp.",
       "other": "Các khoản trừ khác: hỏi nhân viên hỗ trợ xem đây là gì.",
       "net_pay": "Tiền nhận về: số tiền được chuyển vào tài khoản ngân hàng của bạn."
+    },
+    "shortTitle": {
+      "base_pay": "Lương cơ bản",
+      "overtime_pay": "Tiền tăng ca",
+      "health_insurance": "Bảo hiểm y tế",
+      "pension": "Lương hưu",
+      "employment_insurance": "Bảo hiểm việc làm",
+      "income_tax": "Thuế thu nhập",
+      "resident_tax": "Thuế cư trú",
+      "dorm_rent": "Tiền ký túc xá",
+      "utilities": "Tiền điện nước",
+      "meals": "Tiền ăn",
+      "other": "Khác",
+      "net_pay": "Thực nhận"
     }
   },
   "checkin": {
@@ -52,6 +66,15 @@
     "free": "Miễn phí. Không cần giấy tờ tùy thân.",
     "send": "Gửi",
     "yes": "Có",
+    "no": "Không",
+    "lastMonth": "Tháng trước: {amount}",
+    "vsLastMonth": "so với tháng trước: {amount}",
+    "noData": "Chưa có dữ liệu",
+    "translate": "Dịch",
+    "showOriginal": "Xem gốc",
+    "overtimeHours": "{hours} giờ · tháng trước {last} giờ"
+  }
+}
     "no": "Không"
   }
 }

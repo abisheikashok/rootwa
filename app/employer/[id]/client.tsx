@@ -5,6 +5,9 @@ import { scoreWorker, type Issue } from "@/lib/risk";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import LangSelect from "@/components/LangSelect";
+import { t } from "@/lib/i18n";
+import { useConsoleLang, teamLabel, reasonLabel } from "@/lib/console-i18n";
 import type { Worker } from "@/lib/types";
 import { guardRole } from "@/lib/role-guard";
 
@@ -12,10 +15,10 @@ type Tab = "atrisk" | "visa" | "trends";
 type ScoredWorker = ReturnType<typeof scoreWorker> & { worker: Worker; teamName: string };
 
 export default function EmployerClient({ id }: { id: string }) {
+  const [lang, setLang] = useConsoleLang();
   const [tab, setTab] = useState<Tab>("atrisk");
   const [employerName, setEmployerName] = useState("");
   const [workers, setWorkers] = useState<Worker[]>([]);
-  const [teams, setTeams] = useState<{ id: string; name: string }[]>([]);
   const [scored, setScored] = useState<ScoredWorker[]>([]);
   const [actions, setActions] = useState<{ worker_id: string; issue_type: string; note: string | null; done_at: string }[]>([]);
   const [trends, setTrends] = useState<{ group_name: string; topic: string; avg_score: number; workers: number }[]>([]);
@@ -38,8 +41,7 @@ export default function EmployerClient({ id }: { id: string }) {
       setWorkers(wlist);
 
       const { data: ts } = await supabase.from("teams").select("id,name").eq("employer_id", id);
-      setTeams((ts ?? []) as { id: string; name: string }[]);
-      const teamMap = new Map<string, string>((ts ?? []).map((t: { id: string; name: string }) => [t.id, t.name]));
+      const teamMap = new Map<string, string>((ts ?? []).map((team: { id: string; name: string }) => [team.id, team.name]));
 
       const [{ data: answers }, { data: activities }, { data: acts }, { data: allPayslips }] = await Promise.all([
         supabase.from("manager_answers").select("*").eq("employer_id", id),
@@ -111,7 +113,7 @@ export default function EmployerClient({ id }: { id: string }) {
     load();
   }
 
-  if (loading) return <div className="mx-auto max-w-5xl px-4 py-8"><p className="text-sm text-[#5C5C5C]">Loading…</p></div>;
+  if (loading) return <div className="mx-auto max-w-5xl px-4 py-8"><p className="text-sm text-[#5C5C5C]">{t(lang, "console.loading")}</p></div>;
   if (err && scored.length === 0) return <div className="mx-auto max-w-5xl px-4 py-8"><p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{err}</p></div>;
 
   const high = scored.filter((s) => s.level === "High").length;
@@ -134,16 +136,18 @@ export default function EmployerClient({ id }: { id: string }) {
     return { worker: w, days };
   }).filter((v): v is { worker: Worker; days: number } => v !== null && v.days <= 90);
   visaWorkers.sort((a, b) => a.days - b.days);
-  const visa30 = visaWorkers.filter((v) => v.days <= 30);
-  const visa60 = visaWorkers.filter((v) => v.days > 30 && v.days <= 60);
-  const visa90 = visaWorkers.filter((v) => v.days > 60 && v.days <= 90);
+  const visaGroups = [
+    { limit: 30, color: "text-red-700", list: visaWorkers.filter((v) => v.days <= 30) },
+    { limit: 60, color: "text-amber-700", list: visaWorkers.filter((v) => v.days > 30 && v.days <= 60) },
+    { limit: 90, color: "", list: visaWorkers.filter((v) => v.days > 60) },
+  ];
 
   // Trends grouping
   const trendsByGroup = new Map<string, { topic: string; avg_score: number; workers: number }[]>();
-  for (const t of trends) {
-    const list = trendsByGroup.get(t.group_name) ?? [];
-    list.push({ topic: t.topic, avg_score: Number(t.avg_score), workers: t.workers });
-    trendsByGroup.set(t.group_name, list);
+  for (const row of trends) {
+    const list = trendsByGroup.get(row.group_name) ?? [];
+    list.push({ topic: row.topic, avg_score: Number(row.avg_score), workers: row.workers });
+    trendsByGroup.set(row.group_name, list);
   }
 
   const levelBadge = (level: string) => {
@@ -153,14 +157,19 @@ export default function EmployerClient({ id }: { id: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
-      <h1 className="font-oswald font-bold uppercase text-2xl tracking-wide">{employerName || "Employer"} · At-risk dashboard</h1>
-      <p className="text-sm text-[#5C5C5C] mt-1">Replacement cost at risk shown per worker. Data refreshes every 5 seconds.</p>
+    <div lang={lang} className="mx-auto max-w-5xl px-4 py-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="font-oswald font-bold uppercase text-2xl tracking-wide">{employerName || t(lang, "console.employer")} · {t(lang, "console.dashboard")}</h1>
+          <p className="text-sm text-[#5C5C5C] mt-1">{t(lang, "console.refreshNote")}</p>
+        </div>
+        <LangSelect lang={lang} onChange={setLang} />
+      </div>
 
       <div className="flex gap-2 mt-4">
         {(["atrisk", "visa", "trends"] as Tab[]).map((k) => (
           <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-md text-sm font-medium border min-h-[36px] ${tab === k ? "bg-[#1A1A1A] text-white border-[#1A1A1A]" : "bg-white hover:bg-[#FFFAF2]"}`}>
-            {k === "atrisk" ? "At-risk" : k === "visa" ? "Visa" : "Team trends"}
+            {t(lang, `console.tabs.${k}`)}
           </button>
         ))}
       </div>
@@ -170,39 +179,39 @@ export default function EmployerClient({ id }: { id: string }) {
       {tab === "atrisk" && (
         <div className="mt-6 space-y-4">
           <Card>
-            <CardContent className="py-3 flex gap-4 text-sm">
-              <span><strong className="text-[#E85D04]">{high}</strong> High</span>
-              <span><strong className="text-amber-600">{medium}</strong> Medium</span>
-              <span><strong className="text-[#5C5C5C]">{low}</strong> Low</span>
-              <span className="ml-auto text-xs text-[#5C5C5C]">{scored.length} workers</span>
+            <CardContent className="p-3 flex gap-4 text-sm">
+              <span><strong className="text-[#E85D04]">{high}</strong> {t(lang, "console.level.High")}</span>
+              <span><strong className="text-amber-600">{medium}</strong> {t(lang, "console.level.Medium")}</span>
+              <span><strong className="text-[#5C5C5C]">{low}</strong> {t(lang, "console.level.Low")}</span>
+              <span className="ml-auto text-xs text-[#5C5C5C]">{t(lang, "console.workers", { n: String(scored.length) })}</span>
             </CardContent>
           </Card>
 
-          {atRisk.length === 0 && <p className="text-sm text-[#5C5C5C] py-4">No workers currently at risk.</p>}
+          {atRisk.length === 0 && <p className="text-sm text-[#5C5C5C] py-4">{t(lang, "console.noAtRisk")}</p>}
 
           {atRisk.map((s) => {
             const doneNotes = actionsByWorker.get(s.worker.id) ?? [];
             return (
               <Card key={s.worker.id}>
-                <CardContent className="py-4">
+                <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-sm">{s.worker.display_name} <span className="text-xs text-[#5C5C5C] font-normal">· {s.teamName}</span></p>
+                      <p className="font-semibold text-sm">{s.worker.display_name} <span className="text-xs text-[#5C5C5C] font-normal">· {teamLabel(lang, s.teamName)}</span></p>
                       <div className="flex items-center gap-2 mt-1">
-                        <Badge className={levelBadge(s.level)}>{s.level}</Badge>
-                        <span className="text-xs text-[#5C5C5C]">{s.points} pts</span>
+                        <Badge className={levelBadge(s.level)}>{t(lang, `console.level.${s.level}`)}</Badge>
+                        <span className="text-xs text-[#5C5C5C]">{t(lang, "console.points", { n: String(s.points) })}</span>
                       </div>
-                      {s.reasons.length > 0 && (
+                      {s.signals.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-2">
-                          {s.reasons.map((r, i) => <span key={i} className="text-xs bg-[#FFFAF2] border rounded-full px-2 py-0.5">{r}</span>)}
+                          {s.signals.map((signal, i) => <span key={i} className="text-xs bg-[#FFFAF2] border rounded-full px-2 py-0.5">{reasonLabel(lang, signal)}</span>)}
                         </div>
                       )}
-                      {s.action && <p className="text-sm font-semibold mt-2">→ {s.action}</p>}
-                      <p className="text-xs text-[#5C5C5C] mt-1">Replacement cost at risk: ¥0.6–1.2m</p>
-                      {doneNotes.length > 0 && <p className="text-xs text-green-700 mt-1">Done · {doneNotes[0].note ?? "(no note)"}</p>}
+                      {s.issue && <p className="text-sm font-semibold mt-2">→ {t(lang, `console.action.${s.issue}`)}</p>}
+                      <p className="text-xs text-[#5C5C5C] mt-1">{t(lang, "console.cost")}</p>
+                      {doneNotes.length > 0 && <p className="text-xs text-green-700 mt-1">{t(lang, "console.done")} · {doneNotes[0].note ?? t(lang, "console.noNote")}</p>}
                     </div>
                     {s.issue && (
-                      <Button size="sm" onClick={() => setMarkTarget({ workerId: s.worker.id, issue: s.issue!, suggested: s.action ?? "" })} className="shrink-0 min-h-[36px]">Mark done</Button>
+                      <Button size="sm" onClick={() => setMarkTarget({ workerId: s.worker.id, issue: s.issue!, suggested: s.action ?? "" })} className="shrink-0 min-h-[36px]">{t(lang, "console.markDone")}</Button>
                     )}
                   </div>
                 </CardContent>
@@ -212,15 +221,15 @@ export default function EmployerClient({ id }: { id: string }) {
 
           {doingFine.length > 0 && (
             <div>
-              <button onClick={() => setShowLow(!showLow)} className="text-sm text-[#5C5C5C] hover:text-[#1A1A1A] mt-2">Doing fine ({doingFine.length}) {showLow ? "▲" : "▼"}</button>
+              <button onClick={() => setShowLow(!showLow)} className="text-sm text-[#5C5C5C] hover:text-[#1A1A1A] mt-2">{t(lang, "console.doingFine", { n: String(doingFine.length) })} {showLow ? "▲" : "▼"}</button>
               {showLow && (
                 <div className="mt-2 space-y-2">
                   {doingFine.map((s) => (
                     <Card key={s.worker.id}>
-                      <CardContent className="py-3 flex items-center gap-2">
-                        <p className="text-sm font-medium">{s.worker.display_name} <span className="text-xs text-[#5C5C5C]">· {s.teamName}</span></p>
-                        <Badge className={levelBadge(s.level)}>{s.level}</Badge>
-                        <span className="text-xs text-[#5C5C5C] ml-auto">{s.points} pts</span>
+                      <CardContent className="p-3 flex items-center gap-2">
+                        <p className="text-sm font-medium">{s.worker.display_name} <span className="text-xs text-[#5C5C5C]">· {teamLabel(lang, s.teamName)}</span></p>
+                        <Badge className={levelBadge(s.level)}>{t(lang, `console.level.${s.level}`)}</Badge>
+                        <span className="text-xs text-[#5C5C5C] ml-auto">{t(lang, "console.points", { n: String(s.points) })}</span>
                       </CardContent>
                     </Card>
                   ))}
@@ -233,19 +242,17 @@ export default function EmployerClient({ id }: { id: string }) {
 
       {tab === "visa" && (
         <div className="mt-6 space-y-4">
-          {visaWorkers.length === 0 && <p className="text-sm text-[#5C5C5C]">No visas expiring within 90 days.</p>}
-          {visa30.length > 0 && (
-            <Card><CardHeader><CardTitle className="text-sm text-red-700">Within 30 days ({visa30.length})</CardTitle></CardHeader>
-              <CardContent className="space-y-1">{visa30.map((v) => <p key={v.worker.id} className="text-sm">{v.worker.display_name} — {v.days} days left <span className="text-xs text-[#5C5C5C]">· {v.worker.visa_expiry_date}</span></p>)}</CardContent></Card>
-          )}
-          {visa60.length > 0 && (
-            <Card><CardHeader><CardTitle className="text-sm text-amber-700">Within 60 days ({visa60.length})</CardTitle></CardHeader>
-              <CardContent className="space-y-1">{visa60.map((v) => <p key={v.worker.id} className="text-sm">{v.worker.display_name} — {v.days} days left <span className="text-xs text-[#5C5C5C]">· {v.worker.visa_expiry_date}</span></p>)}</CardContent></Card>
-          )}
-          {visa90.length > 0 && (
-            <Card><CardHeader><CardTitle className="text-sm">Within 90 days ({visa90.length})</CardTitle></CardHeader>
-              <CardContent className="space-y-1">{visa90.map((v) => <p key={v.worker.id} className="text-sm">{v.worker.display_name} — {v.days} days left <span className="text-xs text-[#5C5C5C]">· {v.worker.visa_expiry_date}</span></p>)}</CardContent></Card>
-          )}
+          {visaWorkers.length === 0 && <p className="text-sm text-[#5C5C5C]">{t(lang, "console.visaNone")}</p>}
+          {visaGroups.filter((group) => group.list.length > 0).map((group) => (
+            <Card key={group.limit}>
+              <CardHeader><CardTitle className={`text-sm ${group.color}`}>{t(lang, "console.visaWithin", { days: String(group.limit), n: String(group.list.length) })}</CardTitle></CardHeader>
+              <CardContent className="space-y-1">
+                {group.list.map((v) => (
+                  <p key={v.worker.id} className="text-sm">{v.worker.display_name} — {t(lang, "console.daysLeft", { n: String(v.days) })} <span className="text-xs text-[#5C5C5C]">· {v.worker.visa_expiry_date}</span></p>
+                ))}
+              </CardContent>
+            </Card>
+          ))}
         </div>
       )}
 
@@ -253,25 +260,25 @@ export default function EmployerClient({ id }: { id: string }) {
         <div className="mt-6">
           {trends.length === 0 ? (
             <Card>
-              <CardContent className="py-6 text-center">
+              <CardContent className="p-6 text-center">
                 <p className="text-2xl">🔒</p>
-                <p className="text-sm font-medium mt-2">Not enough workers to show a trend privately.</p>
-                <p className="text-xs text-[#5C5C5C] mt-1">Team trends require at least 5 workers who answered in the last 6 weeks.</p>
+                <p className="text-sm font-medium mt-2">{t(lang, "console.trendHidden")}</p>
+                <p className="text-xs text-[#5C5C5C] mt-1">{t(lang, "console.trendRule")}</p>
               </CardContent>
             </Card>
           ) : (
             <div className="space-y-4">
               {Array.from(trendsByGroup.entries()).map(([group, rows]) => (
                 <Card key={group}>
-                  <CardHeader><CardTitle className="text-sm">{group} <span className="text-xs font-normal text-[#5C5C5C]">· {rows[0]?.workers ?? 0} workers</span></CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-sm">{teamLabel(lang, group)} <span className="text-xs font-normal text-[#5C5C5C]">· {t(lang, "console.workers", { n: String(rows[0]?.workers ?? 0) })}</span></CardTitle></CardHeader>
                   <CardContent className="space-y-2">
                     {rows.map((r) => (
                       <div key={r.topic} className="flex items-center gap-2">
-                        <span className="text-xs w-20 shrink-0">{r.topic}</span>
+                        <span className="text-xs w-24 shrink-0">{t(lang, `console.topic.${r.topic}`)}</span>
                         <div className="flex-1 h-4 bg-gray-100 rounded-full overflow-hidden">
                           <div className="h-full bg-[#FF810F] rounded-full" style={{ width: `${(r.avg_score / 5) * 100}%` }} />
                         </div>
-                        <span className="text-xs w-8 text-right">{r.avg_score}/5</span>
+                        <span className="text-xs w-10 text-right">{r.avg_score}/5</span>
                       </div>
                     ))}
                   </CardContent>
@@ -285,13 +292,13 @@ export default function EmployerClient({ id }: { id: string }) {
       {markTarget && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setMarkTarget(null)}>
           <Card className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <CardHeader><CardTitle className="text-base">Mark done</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">{t(lang, "console.markDone")}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm font-medium">{markTarget.suggested}</p>
-              <input value={markNote} onChange={(e) => setMarkNote(e.target.value)} placeholder="One-line note (e.g. Second kitchen ordered; visit Friday.)" className="w-full text-sm border rounded-md px-3 py-2 min-h-[40px]" />
+              <p className="text-sm font-medium">{t(lang, `console.action.${markTarget.issue}`)}</p>
+              <input value={markNote} onChange={(e) => setMarkNote(e.target.value)} placeholder={t(lang, "console.noteHint")} className="w-full text-sm border rounded-md px-3 py-2 min-h-[40px]" />
               <div className="flex gap-2 justify-end">
-                <Button variant="outline" onClick={() => setMarkTarget(null)}>Cancel</Button>
-                <Button onClick={handleMarkDone} disabled={marking}>{marking ? "Saving…" : "Confirm"}</Button>
+                <Button variant="outline" onClick={() => setMarkTarget(null)}>{t(lang, "console.cancel")}</Button>
+                <Button onClick={handleMarkDone} disabled={marking}>{marking ? t(lang, "console.saving") : t(lang, "console.confirm")}</Button>
               </div>
             </CardContent>
           </Card>

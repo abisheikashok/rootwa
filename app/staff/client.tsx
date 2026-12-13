@@ -7,6 +7,9 @@ import { MINUTES_SAVED_PER_RECORD } from "@/lib/config";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import LangSelect from "@/components/LangSelect";
+import { t } from "@/lib/i18n";
+import { useConsoleLang, teamLabel, reasonLabel, formatDate } from "@/lib/console-i18n";
 import type { Worker } from "@/lib/types";
 import { guardRole } from "@/lib/role-guard";
 
@@ -14,10 +17,10 @@ type Tab = "inbox" | "risk";
 type ScoredWorker = ReturnType<typeof scoreWorker> & { worker: Worker; teamName: string };
 
 export default function StaffClient() {
+  const [lang, setLang] = useConsoleLang();
   const [tab, setTab] = useState<Tab>("inbox");
   const [staffAnswers, setStaffAnswers] = useState<{ id: string; worker_id: string; employer_id: string; topic: string; score: number; comment: string | null; visibility: string; created_at: string }[]>([]);
   const [questions, setQuestions] = useState<{ id: string; worker_id: string; payslip_id: string; line_key: string; text: string | null; status: string; created_at: string }[]>([]);
-  const [workers, setWorkers] = useState<Worker[]>([]);
   const [workerMap, setWorkerMap] = useState<Map<string, Worker>>(new Map());
   const [employerMap, setEmployerMap] = useState<Map<string, string>>(new Map());
   const [scored, setScored] = useState<ScoredWorker[]>([]);
@@ -39,10 +42,9 @@ export default function StaffClient() {
         supabase.from("employers").select("id,name"),
       ]);
       const wlist = (ws ?? []) as Worker[];
-      setWorkers(wlist);
       setWorkerMap(new Map(wlist.map((w) => [w.id, w])));
       setEmployerMap(new Map(((es ?? []) as { id: string; name: string }[]).map((e) => [e.id, e.name])));
-      const teamMap = new Map<string, string>(((ts ?? []) as { id: string; name: string }[]).map((t) => [t.id, t.name]));
+      const teamMap = new Map<string, string>(((ts ?? []) as { id: string; name: string }[]).map((team) => [team.id, team.name]));
 
       const [{ data: answers }, { data: qs }, { data: records }] = await Promise.all([
         supabase.from("staff_answers").select("*"),
@@ -135,17 +137,25 @@ export default function StaffClient() {
 
   const lowRiskAnswers = staffAnswers.filter((a) => a.score >= 1 && a.score <= 3);
 
-  if (loading) return <div className="mx-auto max-w-5xl px-4 py-8"><p className="text-sm text-[#5C5C5C]">Loading…</p></div>;
+  if (loading) return <div className="mx-auto max-w-5xl px-4 py-8"><p className="text-sm text-[#5C5C5C]">{t(lang, "console.loading")}</p></div>;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
-      <h1 className="font-oswald font-bold uppercase text-2xl tracking-wide">Support staff console</h1>
-      <p className="text-sm text-[#5C5C5C] mt-1">Admin hours saved this month: {(hoursSaved * MINUTES_SAVED_PER_RECORD / 60).toFixed(1)} h <span className="text-xs">· {hoursSaved} records × {MINUTES_SAVED_PER_RECORD} min</span></p>
+    <div lang={lang} className="mx-auto max-w-5xl px-4 py-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h1 className="font-oswald font-bold uppercase text-2xl tracking-wide">{t(lang, "console.staffTitle")}</h1>
+          <p className="text-sm text-[#5C5C5C] mt-1">
+            {t(lang, "console.hoursSaved", { hours: (hoursSaved * MINUTES_SAVED_PER_RECORD / 60).toFixed(1) })}{" "}
+            <span className="text-xs">· {t(lang, "console.recordsNote", { n: String(hoursSaved), min: String(MINUTES_SAVED_PER_RECORD) })}</span>
+          </p>
+        </div>
+        <LangSelect lang={lang} onChange={setLang} />
+      </div>
 
       <div className="flex gap-2 mt-4">
         {(["inbox", "risk"] as Tab[]).map((k) => (
           <button key={k} onClick={() => setTab(k)} className={`px-4 py-2 rounded-md text-sm font-medium border min-h-[36px] ${tab === k ? "bg-[#1A1A1A] text-white border-[#1A1A1A]" : "bg-white hover:bg-[#FFFAF2]"}`}>
-            {k === "inbox" ? "Inbox" : "Risk list"}
+            {t(lang, `console.tabs.${k}`)}
           </button>
         ))}
       </div>
@@ -155,18 +165,18 @@ export default function StaffClient() {
       {tab === "inbox" && (
         <div className="mt-6 space-y-6">
           <div>
-            <h2 className="font-semibold text-sm">Shared answers (score 1–3) — {lowRiskAnswers.length}</h2>
-            {lowRiskAnswers.length === 0 ? <p className="text-sm text-[#5C5C5C] mt-2">No shared low scores.</p> : (
+            <h2 className="font-semibold text-sm">{t(lang, "console.sharedAnswers")} — {lowRiskAnswers.length}</h2>
+            {lowRiskAnswers.length === 0 ? <p className="text-sm text-[#5C5C5C] mt-2">{t(lang, "console.noShared")}</p> : (
               <div className="mt-2 space-y-2">
                 {lowRiskAnswers.map((a) => {
                   const w = workerMap.get(a.worker_id);
                   const empName = w ? employerMap.get(w.employer_id) ?? "" : "";
                   return (
                     <Card key={a.id}>
-                      <CardContent className="py-3">
-                        <p className="text-sm font-medium">{w?.display_name ?? a.worker_id} <span className="text-xs text-[#5C5C5C] font-normal">· {empName} · {a.topic} · {a.score}/5 · shared with {a.visibility}</span></p>
+                      <CardContent className="p-3">
+                        <p className="text-sm font-medium">{w?.display_name ?? a.worker_id} <span className="text-xs text-[#5C5C5C] font-normal">· {empName} · {t(lang, `console.topic.${a.topic}`)} · {a.score}/5 · {t(lang, "console.sharedWith", { who: t(lang, `checkin.visibility.${a.visibility}`) })}</span></p>
                         {a.comment && <p className="text-sm mt-1">“{a.comment}”</p>}
-                        <p className="text-xs text-[#5C5C5C] mt-1">{new Date(a.created_at).toLocaleDateString()}</p>
+                        <p className="text-xs text-[#5C5C5C] mt-1">{formatDate(lang, a.created_at)}</p>
                       </CardContent>
                     </Card>
                   );
@@ -176,20 +186,20 @@ export default function StaffClient() {
           </div>
 
           <div>
-            <h2 className="font-semibold text-sm">Open payslip questions — {questions.length}</h2>
-            {questions.length === 0 ? <p className="text-sm text-[#5C5C5C] mt-2">No open questions.</p> : (
+            <h2 className="font-semibold text-sm">{t(lang, "console.openQuestions")} — {questions.length}</h2>
+            {questions.length === 0 ? <p className="text-sm text-[#5C5C5C] mt-2">{t(lang, "console.noQuestions")}</p> : (
               <div className="mt-2 space-y-2">
                 {questions.map((q) => {
                   const w = workerMap.get(q.worker_id);
                   return (
                     <Card key={q.id}>
-                      <CardContent className="py-3 flex items-start justify-between gap-2">
+                      <CardContent className="p-3 flex items-start justify-between gap-2">
                         <div>
-                          <p className="text-sm font-medium">{w?.display_name ?? q.worker_id} <span className="text-xs text-[#5C5C5C] font-normal">· {q.line_key}</span></p>
-                          <p className="text-sm mt-1">{q.text ?? "(no text)"}</p>
-                          <p className="text-xs text-[#5C5C5C] mt-1">{new Date(q.created_at).toLocaleDateString()}</p>
+                          <p className="text-sm font-medium">{w?.display_name ?? q.worker_id} <span className="text-xs text-[#5C5C5C] font-normal">· {t(lang, `payslip.shortTitle.${q.line_key}`)}</span></p>
+                          <p className="text-sm mt-1">{q.text ?? t(lang, "console.noText")}</p>
+                          <p className="text-xs text-[#5C5C5C] mt-1">{formatDate(lang, q.created_at)}</p>
                         </div>
-                        <Button size="sm" variant="outline" disabled={answeringId === q.id} onClick={() => markAnswered(q.id)} className="shrink-0 min-h-[36px]">{answeringId === q.id ? "…" : "Answered"}</Button>
+                        <Button size="sm" variant="outline" disabled={answeringId === q.id} onClick={() => markAnswered(q.id)} className="shrink-0 min-h-[36px]">{answeringId === q.id ? "…" : t(lang, "console.answered")}</Button>
                       </CardContent>
                     </Card>
                   );
@@ -202,27 +212,27 @@ export default function StaffClient() {
 
       {tab === "risk" && (
         <div className="mt-6 space-y-3">
-          {scored.length === 0 ? <p className="text-sm text-[#5C5C5C]">No workers.</p> : scored.map((s) => (
+          {scored.length === 0 ? <p className="text-sm text-[#5C5C5C]">{t(lang, "console.noWorkers")}</p> : scored.map((s) => (
             <Card key={s.worker.id}>
-              <CardContent className="py-4">
+              <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1">
-                    <p className="font-semibold text-sm">{s.worker.display_name} <span className="text-xs text-[#5C5C5C] font-normal">· {employerMap.get(s.worker.employer_id) ?? ""} · {s.teamName}</span></p>
+                    <p className="font-semibold text-sm">{s.worker.display_name} <span className="text-xs text-[#5C5C5C] font-normal">· {employerMap.get(s.worker.employer_id) ?? ""} · {teamLabel(lang, s.teamName)}</span></p>
                     <div className="flex items-center gap-2 mt-1">
-                      <Badge className={levelBadge(s.level)}>{s.level}</Badge>
-                      <span className="text-xs text-[#5C5C5C]">{s.points} pts</span>
+                      <Badge className={levelBadge(s.level)}>{t(lang, `console.level.${s.level}`)}</Badge>
+                      <span className="text-xs text-[#5C5C5C]">{t(lang, "console.points", { n: String(s.points) })}</span>
                     </div>
-                    {s.reasons.length > 0 && (
+                    {s.signals.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-2">
-                        {s.reasons.map((r, i) => <span key={i} className="text-xs bg-[#FFFAF2] border rounded-full px-2 py-0.5">{r}</span>)}
+                        {s.signals.map((signal, i) => <span key={i} className="text-xs bg-[#FFFAF2] border rounded-full px-2 py-0.5">{reasonLabel(lang, signal)}</span>)}
                       </div>
                     )}
-                    {s.action && <p className="text-sm font-semibold mt-2">→ {s.action}</p>}
-                    <p className="text-xs text-[#5C5C5C] mt-1">Replacement cost at risk: ¥0.6–1.2m</p>
+                    {s.issue && <p className="text-sm font-semibold mt-2">→ {t(lang, `console.action.${s.issue}`)}</p>}
+                    <p className="text-xs text-[#5C5C5C] mt-1">{t(lang, "console.cost")}</p>
                   </div>
                   <div className="flex flex-col gap-1 shrink-0">
-                    {s.issue && <Button size="sm" onClick={() => setMarkTarget({ workerId: s.worker.id, issue: s.issue!, suggested: s.action ?? "" })} className="min-h-[36px]">Mark done</Button>}
-                    <Link href={`/staff/record/${s.worker.id}`} className="text-xs text-center border rounded-md px-3 py-1.5 hover:bg-[#FFFAF2] min-h-[32px] flex items-center justify-center">Support record</Link>
+                    {s.issue && <Button size="sm" onClick={() => setMarkTarget({ workerId: s.worker.id, issue: s.issue!, suggested: s.action ?? "" })} className="min-h-[36px]">{t(lang, "console.markDone")}</Button>}
+                    <Link href={`/staff/record/${s.worker.id}`} className="text-xs text-center border rounded-md px-3 py-1.5 hover:bg-[#FFFAF2] min-h-[32px] flex items-center justify-center">{t(lang, "console.record")}</Link>
                   </div>
                 </div>
               </CardContent>
@@ -234,13 +244,13 @@ export default function StaffClient() {
       {markTarget && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" onClick={() => setMarkTarget(null)}>
           <Card className="w-full max-w-md" onClick={(e) => e.stopPropagation()}>
-            <CardHeader><CardTitle className="text-base">Mark done</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">{t(lang, "console.markDone")}</CardTitle></CardHeader>
             <CardContent className="space-y-3">
-              <p className="text-sm font-medium">{markTarget.suggested}</p>
-              <input value={markNote} onChange={(e) => setMarkNote(e.target.value)} placeholder="One-line note" className="w-full text-sm border rounded-md px-3 py-2 min-h-[40px]" />
+              <p className="text-sm font-medium">{t(lang, `console.action.${markTarget.issue}`)}</p>
+              <input value={markNote} onChange={(e) => setMarkNote(e.target.value)} placeholder={t(lang, "console.noteHint")} className="w-full text-sm border rounded-md px-3 py-2 min-h-[40px]" />
               <div className="flex gap-2 justify-end">
-                <Button variant="outline" onClick={() => setMarkTarget(null)}>Cancel</Button>
-                <Button onClick={handleMarkDone} disabled={marking}>{marking ? "Saving…" : "Confirm"}</Button>
+                <Button variant="outline" onClick={() => setMarkTarget(null)}>{t(lang, "console.cancel")}</Button>
+                <Button onClick={handleMarkDone} disabled={marking}>{marking ? t(lang, "console.saving") : t(lang, "console.confirm")}</Button>
               </div>
             </CardContent>
           </Card>

@@ -19,12 +19,35 @@
       "meals": "食費：会社が提供する食事の費用です。",
       "other": "その他控除：詳細は支援スタッフにお尋ねください。",
       "net_pay": "差引支給額：銀行口座に振り込まれる金額です。"
+    },
+    "shortTitle": {
+      "base_pay": "基本給",
+      "overtime_pay": "残業代",
+      "health_insurance": "健康保険",
+      "pension": "厚生年金",
+      "employment_insurance": "雇用保険",
+      "income_tax": "所得税",
+      "resident_tax": "住民税",
+      "dorm_rent": "寮費",
+      "utilities": "光熱水費",
+      "meals": "食費",
+      "other": "その他",
+      "net_pay": "差引支給額"
     }
   },
   "checkin": {
     "title": "2分チェックイン",
-    "topics": { "pay": "給与", "hours": "勤務時間", "housing": "住環境", "supervisor": "上司" },
-    "visibility": { "group_only": "グループの傾向のみ", "staff": "支援スタッフ", "manager": "管理者" },
+    "topics": {
+      "pay": "給与",
+      "hours": "勤務時間",
+      "housing": "住環境",
+      "supervisor": "上司"
+    },
+    "visibility": {
+      "group_only": "グループの傾向のみ",
+      "staff": "支援スタッフ",
+      "manager": "管理者"
+    },
     "offerHelp": "支援スタッフに相談しますか？内容は支援スタッフにのみ表示されます。",
     "helped": "役に立ちましたか？",
     "thanks": "ありがとうございます。あなたの回答が職場をより良くします。"
@@ -33,5 +56,119 @@
     "title": "対応履歴",
     "actionDone": "{issue}についてのフィードバックに対応しました：「{note}」"
   },
-  "common": { "free": "無料。身分証は不要です。", "send": "送信", "yes": "はい", "no": "いいえ" }
+  "common": {
+    "free": "無料。身分証は不要です。",
+    "send": "送信",
+    "yes": "はい",
+    "no": "いいえ",
+    "lastMonth": "前月: {amount}",
+    "vsLastMonth": "前月比: {amount}",
+    "noData": "データなし",
+    "translate": "翻訳する",
+    "showOriginal": "原文を表示",
+    "overtimeHours": "{hours}時間 · 前月 {last}時間"
+  },
+  "console": {
+    "loading": "読み込み中…",
+    "employer": "雇用主",
+    "dashboard": "要対応ダッシュボード",
+    "refreshNote": "5秒ごとに更新",
+    "tabs": {
+      "atrisk": "要対応",
+      "visa": "在留期限",
+      "trends": "チーム傾向",
+      "inbox": "受信箱",
+      "risk": "リスク一覧"
+    },
+    "level": {
+      "High": "高",
+      "Medium": "中",
+      "Low": "低"
+    },
+    "points": "{n}点",
+    "workers": "{n}人",
+    "noAtRisk": "現在、要対応の従業員はいません。",
+    "noWorkers": "従業員がいません。",
+    "cost": "代替採用コストのリスク: ¥60万〜120万",
+    "doingFine": "問題なし（{n}人）",
+    "markDone": "対応済みにする",
+    "done": "対応済み",
+    "noNote": "（メモなし）",
+    "noteHint": "一行メモ（例：2つ目のキッチンを手配。金曜に訪問。）",
+    "cancel": "キャンセル",
+    "confirm": "確定",
+    "saving": "保存中…",
+    "visaNone": "90日以内に在留期限を迎える人はいません。",
+    "visaWithin": "{days}日以内（{n}人）",
+    "daysLeft": "残り{n}日",
+    "trendHidden": "人数が少ないため、プライバシー保護のため傾向は表示できません。",
+    "trendRule": "チーム傾向の表示には、直近6週間に回答した5人以上が必要です。",
+    "team": {
+      "whole": "全社",
+      "line": "ライン{id}",
+      "floor": "{id}階"
+    },
+    "topic": {
+      "pay": "給与",
+      "hours": "勤務時間",
+      "housing": "住居",
+      "supervisor": "上司",
+      "missed": "チェックイン未回答",
+      "visa": "在留期限"
+    },
+    "reason": {
+      "score": "{topic} {score}/5",
+      "dropped": "{topic}が低下 {from}→{to}",
+      "netPay": "手取り −{pct}%",
+      "otMismatch": "残業代が想定額と異なる",
+      "otUp": "残業時間 +{pct}%",
+      "missed": "4週間以上チェックインなし",
+      "visa": "在留期限まであと{days}日",
+      "questions": "給与明細の質問 {count}件"
+    },
+    "action": {
+      "pay": "10分ほど時間を取り、今月の給与明細を一緒に確認してください。",
+      "housing": "今週中に寮を訪問し、指摘された点を直してください。",
+      "supervisor": "バイリンガルの同僚か支援スタッフと、短い1対1の面談をしてください。",
+      "hours": "来月のシフト計画を本人と一緒に見直してください。",
+      "missed": "支援スタッフに直接声をかけてもらってください。",
+      "visa": "支援スタッフと一緒に更新手続きを始めてください。"
+    },
+    "staffTitle": "支援スタッフ画面",
+    "hoursSaved": "今月削減した事務時間: {hours}時間",
+    "recordsNote": "記録{n}件 × {min}分",
+    "sharedAnswers": "共有された回答（1〜3点）",
+    "noShared": "共有された低評価はありません。",
+    "sharedWith": "共有先: {who}",
+    "openQuestions": "未回答の給与明細の質問",
+    "noQuestions": "未回答の質問はありません。",
+    "noText": "（本文なし）",
+    "answered": "回答済み",
+    "record": "支援記録",
+    "back": "← 支援スタッフ画面に戻る",
+    "print": "印刷 / PDFで保存",
+    "period": "対象期間: {period} · 作成日 {date}",
+    "worker": "従業員",
+    "employerTeam": "雇用主: {employer} · チーム: {team}",
+    "visaInfo": "在留資格: {type} · 在留期限: {expiry} · 入社日: {start}",
+    "checkins": "チェックイン",
+    "noCheckins": "チェックインの記録はありません。",
+    "sharedOnly": "共有された回答（支援スタッフ・管理者のみ）",
+    "actionsTaken": "実施した対応",
+    "noActions": "対応はまだありません。",
+    "by": "対応者: {who}",
+    "note": "メモ",
+    "helped": "役立った: {answer}",
+    "footer": "デモ記録 · 書式は行政書士に要確認",
+    "notFound": "従業員が見つかりません。",
+    "doneBy": {
+      "manager": "管理者",
+      "staff": "支援スタッフ"
+    },
+    "nationality": {
+      "Vietnam": "ベトナム",
+      "Indonesia": "インドネシア",
+      "Nepal": "ネパール"
+    }
+  }
 }
