@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Worker } from "@/lib/types";
+import { guardRole } from "@/lib/role-guard";
 
 type Tab = "inbox" | "risk";
 type ScoredWorker = ReturnType<typeof scoreWorker> & { worker: Worker; teamName: string };
@@ -29,6 +30,8 @@ export default function StaffClient() {
   const [answeringId, setAnsweringId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    const guard = await guardRole({ allowedRoles: ["staff","admin"] });
+    if (!guard.ok) { setLoading(false); return; }
     try {
       const [{ data: ws }, { data: ts }, { data: es }] = await Promise.all([
         supabase.from("workers").select("*"),

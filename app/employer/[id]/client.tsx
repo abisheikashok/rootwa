@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Worker } from "@/lib/types";
+import { guardRole } from "@/lib/role-guard";
 
 type Tab = "atrisk" | "visa" | "trends";
 type ScoredWorker = ReturnType<typeof scoreWorker> & { worker: Worker; teamName: string };
@@ -26,6 +27,8 @@ export default function EmployerClient({ id }: { id: string }) {
   const [showLow, setShowLow] = useState(false);
 
   const load = useCallback(async () => {
+    const guard = await guardRole({ allowedRoles: ["employer","staff","admin"], urlId: id, idKind: "employer" });
+    if (!guard.ok) { setLoading(false); return; }
     try {
       const { data: emp } = await supabase.from("employers").select("name").eq("id", id).single();
       if (emp) setEmployerName((emp as { name: string }).name);
