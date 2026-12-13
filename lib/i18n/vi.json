@@ -60,7 +60,10 @@
     },
     "olderMonth": "Tháng trước đó",
     "newerMonth": "Tháng tiếp theo",
-    "chooseMonth": "Chọn tháng"
+    "chooseMonth": "Chọn tháng",
+    "none": "Chưa có phiếu lương.",
+    "sent": "Đã gửi cho nhân viên hỗ trợ ✓",
+    "questionPlaceholder": "Câu hỏi của bạn…"
   },
   "checkin": {
     "title": "Khảo sát 2 phút",
@@ -77,11 +80,28 @@
     },
     "offerHelp": "Bạn có muốn nhân viên hỗ trợ giúp đỡ không? Chỉ họ mới thấy điều này.",
     "helped": "Điều này có giúp ích không?",
-    "thanks": "Cảm ơn bạn. Câu trả lời của bạn giúp giữ nơi làm việc tốt đẹp."
+    "thanks": "Cảm ơn bạn. Câu trả lời của bạn giúp giữ nơi làm việc tốt đẹp.",
+    "markedDone": "Vấn đề “{issue}” của bạn đã được đánh dấu là đã xử lý. Việc đó có giúp ích không?",
+    "outOfFive": "{n} trên 5",
+    "tapFace": "Chạm vào một khuôn mặt",
+    "commentPlaceholder": "Bình luận (không bắt buộc)…",
+    "whoCanSee": "Ai có thể xem?",
+    "visibilityHelp": {
+      "group_only": "Không ai thấy tên bạn. Chỉ hiển thị điểm trung bình của nhóm.",
+      "staff": "Chỉ nhân viên hỗ trợ xem được.",
+      "manager": "Quản lý và nhân viên hỗ trợ xem được."
+    },
+    "shareWithStaff": "Chia sẻ với nhân viên hỗ trợ",
+    "pleaseRate": "Vui lòng đánh giá: {topics}",
+    "otherIssues": {
+      "missed": "Khảo sát định kỳ",
+      "visa": "Visa"
+    }
   },
   "feed": {
     "title": "Đã xảy ra chuyện gì",
-    "actionDone": "Phản hồi về {issue} của bạn đã được xử lý: “{note}”"
+    "actionDone": "Phản hồi về {issue} của bạn đã được xử lý: “{note}”",
+    "none": "Chưa có thông báo nào."
   },
   "nudge": {
     "1": "Phần hỏi thăm 2 phút của bạn đã sẵn sàng.",
@@ -100,6 +120,9 @@
     "translate": "Dịch",
     "showOriginal": "Xem gốc",
     "overtimeHours": "{hours} giờ · tháng trước {last} giờ",
-    "overtimeHoursOnly": "{hours} giờ"
+    "overtimeHoursOnly": "{hours} giờ",
+    "loading": "Đang tải…",
+    "workerNotFound": "Không tìm thấy người lao động.",
+    "sending": "Đang gửi…"
   }
 }

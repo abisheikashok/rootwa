@@ -59,7 +59,10 @@
     },
     "olderMonth": "Older month",
     "newerMonth": "Newer month",
-    "chooseMonth": "Choose a month"
+    "chooseMonth": "Choose a month",
+    "none": "No payslip yet.",
+    "sent": "Sent to support staff ✓",
+    "questionPlaceholder": "Your question…"
   },
   "checkin": {
     "title": "Two-minute check-in",
@@ -76,11 +79,28 @@
     },
     "offerHelp": "Would you like support staff to help? Only they will see it.",
     "helped": "Did this help?",
-    "thanks": "Thank you. Your answers help keep your workplace good."
+    "thanks": "Thank you. Your answers help keep your workplace good.",
+    "markedDone": "Your “{issue}” issue was marked done. Did it help?",
+    "outOfFive": "{n} out of 5",
+    "tapFace": "Tap a face",
+    "commentPlaceholder": "Optional comment…",
+    "whoCanSee": "Who can see this?",
+    "visibilityHelp": {
+      "group_only": "No one sees your name. Only the group average is shown.",
+      "staff": "Only support staff can see this.",
+      "manager": "Your manager and support staff can see this."
+    },
+    "shareWithStaff": "Share with support staff",
+    "pleaseRate": "Please rate: {topics}",
+    "otherIssues": {
+      "missed": "Check-in",
+      "visa": "Visa"
+    }
   },
   "feed": {
     "title": "What happened",
-    "actionDone": "Your {issue} feedback was acted on: “{note}”"
+    "actionDone": "Your {issue} feedback was acted on: “{note}”",
+    "none": "No updates yet."
   },
   "nudge": {
     "1": "Your two-minute check-in is ready.",
@@ -99,7 +119,10 @@
     "translate": "Translate",
     "showOriginal": "Show original",
     "overtimeHours": "{hours} hours · last month {last} hours",
-    "overtimeHoursOnly": "{hours} hours"
+    "overtimeHoursOnly": "{hours} hours",
+    "loading": "Loading…",
+    "workerNotFound": "Worker not found.",
+    "sending": "Sending…"
   },
   "console": {
     "loading": "Loading…",
