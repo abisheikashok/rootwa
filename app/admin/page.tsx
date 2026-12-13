@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { guardRole } from "@/lib/role-guard";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import NudgeInbox from "@/components/NudgeInbox";
 
 export default function AdminPage() {
   const [allowed, setAllowed] = useState<boolean | null>(null);
@@ -36,6 +37,13 @@ export default function AdminPage() {
           </Button>
           {status && <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-md px-3 py-2">{status}</p>}
           {error && <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{error}</p>}
+        </CardContent>
+      </Card>
+
+      <Card className="mt-6">
+        <CardHeader><CardTitle className="text-base">Nudge Inbox</CardTitle></CardHeader>
+        <CardContent className="space-y-3">
+          <NudgeInbox />
         </CardContent>
       </Card>
     </div>

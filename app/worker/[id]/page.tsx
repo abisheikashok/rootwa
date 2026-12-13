@@ -1,6 +1,21 @@
 import WorkerClient from "./client";
 
-export default async function WorkerPage({ params }: { params: Promise<{ id: string }> }) {
+const TABS = ["payslip", "checkin", "feed"] as const;
+type Tab = (typeof TABS)[number];
+
+export default async function WorkerPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const { id } = await params;
-  return <WorkerClient id={id} />;
+  const { tab } = await searchParams;
+
+  const initialTab: Tab = TABS.includes(tab as Tab)
+    ? (tab as Tab)
+    : "payslip";
+
+  return <WorkerClient id={id} initialTab={initialTab} />;
 }

@@ -23,8 +23,17 @@
   },
   "checkin": {
     "title": "Khảo sát 2 phút",
-    "topics": { "pay": "Tiền lương của tôi", "hours": "Giờ làm việc của tôi", "housing": "Chỗ ở của tôi", "supervisor": "Người quản lý của tôi" },
-    "visibility": { "group_only": "Chỉ xu hướng nhóm", "staff": "Nhân viên hỗ trợ", "manager": "Quản lý của tôi" },
+    "topics": {
+      "pay": "Tiền lương của tôi",
+      "hours": "Giờ làm việc của tôi",
+      "housing": "Chỗ ở của tôi",
+      "supervisor": "Người quản lý của tôi"
+    },
+    "visibility": {
+      "group_only": "Chỉ xu hướng nhóm",
+      "staff": "Nhân viên hỗ trợ",
+      "manager": "Quản lý của tôi"
+    },
     "offerHelp": "Bạn có muốn nhân viên hỗ trợ giúp đỡ không? Chỉ họ mới thấy điều này.",
     "helped": "Điều này có giúp ích không?",
     "thanks": "Cảm ơn bạn. Câu trả lời của bạn giúp giữ nơi làm việc tốt đẹp."
@@ -33,5 +42,16 @@
     "title": "Đã xảy ra chuyện gì",
     "actionDone": "Phản hồi về {issue} của bạn đã được xử lý: “{note}”"
   },
-  "common": { "free": "Miễn phí. Không cần giấy tờ tùy thân.", "send": "Gửi", "yes": "Có", "no": "Không" }
+  "nudge": {
+    "1": "Phần hỏi thăm 2 phút của bạn đã sẵn sàng.",
+    "2": "Nhắc nhẹ: phần hỏi thăm 2 phút của bạn vẫn đang chờ.",
+    "3": "Nhắc lần cuối: phần hỏi thăm của bạn vẫn chưa hoàn thành. Chỉ mất 2 phút.",
+    "start": "Bắt đầu"
+  },
+  "common": {
+    "free": "Miễn phí. Không cần giấy tờ tùy thân.",
+    "send": "Gửi",
+    "yes": "Có",
+    "no": "Không"
+  }
 }
