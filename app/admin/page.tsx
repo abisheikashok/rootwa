@@ -1,13 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { guardRole } from "@/lib/role-guard";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 
 export default function AdminPage() {
+  const [allowed, setAllowed] = useState<boolean | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => { guardRole({ allowedRoles: ["admin"] }).then((g) => setAllowed(g.ok)); }, []);
 
   async function reset() {
     setLoading(true); setError(null); setStatus(null);
@@ -16,6 +20,9 @@ export default function AdminPage() {
     if (error) setError(error.message);
     else setStatus(`Demo data reset — ${new Date().toLocaleString()}`);
   }
+
+  if (allowed === null) return <div className="mx-auto max-w-xl px-4 py-8"><p className="text-sm text-[#5C5C5C]">Loading…</p></div>;
+  if (!allowed) return null;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-8">

@@ -6,6 +6,7 @@ import { t, LANG_LABEL, type Lang } from "@/lib/i18n";
 import { explainPayslip, formatYen, formatYenAbs } from "@/lib/payslip";
 import { Button } from "@/components/ui/button";
 import type { Worker, Payslip } from "@/lib/types";
+import { guardRole } from "@/lib/role-guard";
 
 type Tab = "payslip" | "checkin" | "feed";
 type Visibility = "group_only" | "staff" | "manager";
@@ -45,6 +46,8 @@ export default function WorkerClient({ id }: { id: string }) {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const loadWorker = useCallback(async () => {
+    const guard = await guardRole({ allowedRoles: ["worker","staff","admin"], urlId: id, idKind: "worker" });
+    if (!guard.ok) { setLoading(false); return; }
     setLoading(true); setErr(null);
     try {
       const { data: w, error: e1 } = await supabase.from("workers").select("*").eq("id", id).single();

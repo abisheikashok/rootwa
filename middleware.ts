@@ -2,13 +2,14 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 const PROTECTED = ["/worker", "/employer", "/staff", "/admin"];
-const PUBLIC_AUTH = ["/auth"];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isProtected = PROTECTED.some((p) => pathname.startsWith(p));
-  const isAuthPage = PUBLIC_AUTH.some((p) => pathname.startsWith(p));
-  if (!isProtected && !isAuthPage) return NextResponse.next();
+  if (!isProtected) return NextResponse.next();
+
+  // let API/static pass through
+  if (pathname.startsWith("/_next") || pathname.startsWith("/api")) return NextResponse.next();
 
   const response = NextResponse.next();
   const supabase = createServerClient(
@@ -22,25 +23,13 @@ export async function middleware(request: NextRequest) {
     }
   );
   const { data: { user } } = await supabase.auth.getUser();
-
-  // Not logged in → protected page → login
-  if (isProtected && !user) {
+  if (!user) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
     url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
-  // Logged in → auth page → home (avoid loop)
-  if (isAuthPage && user) {
-    const next = request.nextUrl.searchParams.get("next");
-    if (next) {
-      const url = request.nextUrl.clone();
-      url.pathname = next;
-      url.searchParams.delete("next");
-      return NextResponse.redirect(url);
-    }
-  }
   return response;
 }
 
-export const config = { matcher: ["/worker/:path*", "/employer/:path*", "/staff/:path*", "/admin/:path*", "/auth/:path*"] };
+export const config = { matcher: ["/worker/:path*", "/employer/:path*", "/staff/:path*", "/admin/:path*"] };
