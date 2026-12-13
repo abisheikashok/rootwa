@@ -208,7 +208,7 @@ rootwa/
 ├─ .env.local                  ← Supabase env (gitignored)
 ├─ middleware.ts               ← protects /worker, /employer, /staff, /admin → /auth/login
 ├─ supabase/
-│  ├─ schema.sql               ← original schema (see §8.3)
+│  ├─ (schema SQL)             ← kept in §8.3 of this README
 │  └─ auth-migration.sql       ← profiles + role-based RLS (see §8.5)
 ├─ docs/
 │  └─ AUTH_SETUP.md            ← step-by-step Supabase Auth setup
@@ -243,3 +243,694 @@ Auth is via Supabase Auth (email + password, `@supabase/ssr` cookie session). `p
 
 Common issues: “No profile found” after login = add the `profiles` row for that user’s UID; `“linh@demo.local” is invalid` = use `linh.demo@gmail.com` or disable email confirmation; repeated `profiles` insert RLS error = create the profile manually in Table Editor while `Confirm email` is ON.
 
+### 7.5 `lib/supabase.ts`
+```ts
+import { createBrowserClient } from "@supabase/ssr";
+
+export const supabase = createBrowserClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+);
+```
+
+### 7.6 `lib/config.ts`
+```ts
+export const OVERTIME_PREMIUM = 1.25;        // to verify
+export const PAY_CHANGE_ALERT = 0.10;        // 10%
+export const MIN_GROUP_SIZE = 5;             // also enforced in SQL
+export const MISSED_CHECKIN_DAYS = 28;
+export const VISA_WARN_DAYS = [90, 60, 30];
+export const MINUTES_SAVED_PER_RECORD = 45;  // assumption
+export const DEMO = {
+  employer: "00000000-0000-0000-0000-0000000000e1",
+  careHome: "00000000-0000-0000-0000-0000000000e2",
+  linh:     "00000000-0000-0000-0001-000000000001",
+};
+```
+
+---
+
+## 8. Supabase setup
+
+### 8.1 Project settings (already chosen)
+- ✅ Enable Data API
+- ✅ Grant API access to new tables automatically
+- ✅ Enable RLS on new tables automatically
+
+### 8.2 How security works in this demo
+- **RLS is on for every table.** A table returns nothing unless a policy allows it.
+- Ordinary reference data (employers, teams, workers, payslips) is readable by the demo user (`anon`).
+- **Check-in answers cannot be read directly by anyone.** They go in only through the `submit_checkin` function, and come out only through:
+  - `manager_answers` view: `manager` answers only
+  - `staff_answers` view: `staff` + `manager` answers
+  - `team_trends()` function: averages, only for groups of 5+
+- So `group_only` answers can **never** be read with a name, even by someone calling the API directly.
+- The views and functions run with the owner’s rights (`security definer`) so they can read the locked table. Supabase’s Security Advisor will warn about this; it is intentional here.
+- Without logins, the manager/staff split is enforced by the screens, not the database. Section 18 shows the policies to add with Supabase Auth.
+
+### 8.3 Full SQL: `supabase/schema.sql`
+Open **Supabase → SQL Editor → New query**, paste everything below, click **Run**. It is safe to run again: it drops and rebuilds everything and reloads the demo data.
+
+```sql
+-- ============================================================
+-- Rootwa Day 2 schema · demo data is fictional
+-- ============================================================
+
+-- ---------- clean rebuild ----------
+drop view if exists manager_answers, staff_answers, checkin_activity cascade;
+drop function if exists submit_checkin, mark_done, answer_helped, team_trends, reset_demo cascade;
+drop table if exists notifications, support_records, actions, checkin_answers, checkins,
+  payslip_questions, payslips, workers, teams, employers cascade;
+
+-- ---------- tables ----------
+create table employers (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  sector text not null check (sector in ('manufacturing','care')),
+  region text,
+  plan text not null default 'managed' check (plan in ('managed','software'))
+);
+
+create table teams (
+  id uuid primary key default gen_random_uuid(),
+  employer_id uuid not null references employers on delete cascade,
+  name text not null
+);
+
+create table workers (
+  id uuid primary key default gen_random_uuid(),
+  employer_id uuid not null references employers on delete cascade,
+  team_id uuid references teams on delete set null,
+  display_name text not null,
+  language text not null default 'en' check (language in ('en','vi','id','ne','ja')),
+  nationality text,
+  visa_type text not null default 'SSW1',
+  visa_expiry_date date,          -- entered by employer; no card images, no card number
+  renewal_started boolean not null default false,
+  start_date date,
+  hourly_rate int not null default 1100
+);
+
+create table payslips (
+  id uuid primary key default gen_random_uuid(),
+  worker_id uuid not null references workers on delete cascade,
+  month date not null,
+  base_pay int not null,
+  overtime_hours numeric not null default 0,
+  overtime_pay int not null default 0,
+  health_insurance int not null default 0,
+  pension int not null default 0,
+  employment_insurance int not null default 0,
+  income_tax int not null default 0,
+  resident_tax int not null default 0,
+  dorm_rent int not null default 0,
+  utilities int not null default 0,
+  meals int not null default 0,
+  other int not null default 0,
+  net_pay int generated always as (
+    base_pay + overtime_pay - health_insurance - pension - employment_insurance
+    - income_tax - resident_tax - dorm_rent - utilities - meals - other
+  ) stored,
+  unique (worker_id, month)
+);
+
+create table payslip_questions (
+  id uuid primary key default gen_random_uuid(),
+  payslip_id uuid not null references payslips on delete cascade,
+  worker_id uuid not null references workers on delete cascade,
+  line_key text not null,
+  text text,
+  status text not null default 'open' check (status in ('open','answered')),
+  created_at timestamptz not null default now()
+);
+
+create table checkins (
+  id uuid primary key default gen_random_uuid(),
+  worker_id uuid not null references workers on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create table checkin_answers (
+  id uuid primary key default gen_random_uuid(),
+  checkin_id uuid not null references checkins on delete cascade,
+  worker_id uuid not null references workers on delete cascade,
+  topic text not null check (topic in ('pay','hours','housing','supervisor')),
+  score int not null check (score between 1 and 5),
+  comment text,
+  visibility text not null default 'staff' check (visibility in ('group_only','staff','manager')),
+  created_at timestamptz not null default now()
+);
+
+create table actions (
+  id uuid primary key default gen_random_uuid(),
+  worker_id uuid not null references workers on delete cascade,
+  issue_type text not null check (issue_type in ('pay','hours','housing','supervisor','missed','visa')),
+  suggested_text text,
+  note text,
+  done_by text,
+  done_at timestamptz not null default now(),
+  helped boolean
+);
+
+create table notifications (
+  id uuid primary key default gen_random_uuid(),
+  worker_id uuid not null references workers on delete cascade,
+  kind text not null,              -- 'action_done'
+  payload jsonb not null default '{}'::jsonb,   -- {issue_type, note, action_id}
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table support_records (
+  id uuid primary key default gen_random_uuid(),
+  worker_id uuid not null references workers on delete cascade,
+  period text not null,            -- e.g. '2027-01'
+  created_by text,
+  created_at timestamptz not null default now()
+);
+
+create index on payslips (worker_id, month);
+create index on checkin_answers (worker_id, created_at);
+create index on actions (worker_id, done_at);
+create index on notifications (worker_id, created_at);
+
+-- ---------- row level security ----------
+alter table employers         enable row level security;
+alter table teams             enable row level security;
+alter table workers           enable row level security;
+alter table payslips          enable row level security;
+alter table payslip_questions enable row level security;
+alter table checkins          enable row level security;
+alter table checkin_answers   enable row level security;
+alter table actions           enable row level security;
+alter table notifications     enable row level security;
+alter table support_records   enable row level security;
+
+-- demo policies (no login yet). checkins / checkin_answers get NO policies on purpose.
+create policy "demo read"   on employers         for select to anon, authenticated using (true);
+create policy "demo read"   on teams             for select to anon, authenticated using (true);
+create policy "demo read"   on workers           for select to anon, authenticated using (true);
+create policy "demo update" on workers           for update to anon, authenticated using (true) with check (true);
+create policy "demo read"   on payslips          for select to anon, authenticated using (true);
+create policy "demo read"   on payslip_questions for select to anon, authenticated using (true);
+create policy "demo ask"    on payslip_questions for insert to anon, authenticated with check (true);
+create policy "demo answer" on payslip_questions for update to anon, authenticated using (true) with check (true);
+create policy "demo read"   on actions           for select to anon, authenticated using (true);
+create policy "demo read"   on notifications     for select to anon, authenticated using (true);
+create policy "demo seen"   on notifications     for update to anon, authenticated using (true) with check (true);
+create policy "demo read"   on support_records   for select to anon, authenticated using (true);
+create policy "demo add"    on support_records   for insert to anon, authenticated with check (true);
+
+-- ---------- privacy views (owner rights, bypass RLS on purpose) ----------
+create view manager_answers with (security_invoker = false) as
+  select a.id, a.worker_id, w.employer_id, a.topic, a.score, a.comment, a.created_at
+  from checkin_answers a join workers w on w.id = a.worker_id
+  where a.visibility = 'manager';
+
+create view staff_answers with (security_invoker = false) as
+  select a.id, a.worker_id, w.employer_id, a.topic, a.score, a.comment, a.visibility, a.created_at
+  from checkin_answers a join workers w on w.id = a.worker_id
+  where a.visibility in ('staff','manager');
+
+create view checkin_activity with (security_invoker = false) as
+  select worker_id, max(created_at) as last_checkin_at, count(*) as checkins
+  from checkins group by worker_id;
+
+grant select on manager_answers, staff_answers, checkin_activity to anon, authenticated;
+
+-- ---------- functions ----------
+-- worker submits a check-in: [{topic, score, comment, visibility}, ...]
+create function submit_checkin(p_worker uuid, p_answers jsonb)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  insert into checkins (worker_id) values (p_worker) returning id into v_id;
+  insert into checkin_answers (checkin_id, worker_id, topic, score, comment, visibility)
+  select v_id, p_worker, a->>'topic', (a->>'score')::int,
+         nullif(trim(a->>'comment'), ''), coalesce(a->>'visibility', 'staff')
+  from jsonb_array_elements(p_answers) a;
+  return v_id;
+end $$;
+
+-- manager / staff marks an action done → worker notified (one transaction)
+create function mark_done(p_worker uuid, p_issue text, p_suggested text, p_note text, p_by text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  insert into actions (worker_id, issue_type, suggested_text, note, done_by)
+  values (p_worker, p_issue, p_suggested, p_note, p_by) returning id into v_id;
+  insert into notifications (worker_id, kind, payload)
+  values (p_worker, 'action_done', jsonb_build_object('issue_type', p_issue, 'note', p_note, 'action_id', v_id));
+  return v_id;
+end $$;
+
+-- worker answers "Did this help?"
+create function answer_helped(p_action uuid, p_helped boolean)
+returns void language sql security definer set search_path = public as $$
+  update actions set helped = p_helped where id = p_action;
+$$;
+
+-- team trends: only groups with 5+ workers who answered in the last 6 weeks
+create function team_trends(p_employer uuid)
+returns table (group_name text, topic text, avg_score numeric, workers int)
+language sql security definer set search_path = public as $$
+  with recent as (
+    select a.worker_id, a.topic, a.score, w.team_id
+    from checkin_answers a join workers w on w.id = a.worker_id
+    where w.employer_id = p_employer and a.created_at > now() - interval '42 days'
+  )
+  select t.name, r.topic, round(avg(r.score), 1), count(distinct r.worker_id)::int
+  from recent r join teams t on t.id = r.team_id
+  group by t.name, r.topic
+  having count(distinct r.worker_id) >= 5
+  union all
+  select 'Whole company', r.topic, round(avg(r.score), 1), count(distinct r.worker_id)::int
+  from recent r
+  group by r.topic
+  having count(distinct r.worker_id) >= 5
+$$;
+
+-- ---------- demo data (all fictional) ----------
+create function reset_demo()
+returns void language plpgsql security definer set search_path = public as $$
+declare
+  e1 uuid := '00000000-0000-0000-0000-0000000000e1';
+  e2 uuid := '00000000-0000-0000-0000-0000000000e2';
+  ta uuid := '00000000-0000-0000-0000-0000000000b1';
+  tb uuid := '00000000-0000-0000-0000-0000000000b2';
+  tc uuid := '00000000-0000-0000-0000-0000000000b3';
+  linh uuid := '00000000-0000-0000-0001-000000000001';
+  m0 date := date_trunc('month', now())::date;
+  m1 date := (date_trunc('month', now()) - interval '1 month')::date;
+  v_c uuid;
+begin
+  truncate notifications, support_records, actions, checkin_answers, checkins,
+           payslip_questions, payslips, workers, teams, employers cascade;
+
+  insert into employers (id, name, sector, region, plan) values
+    (e1, 'Demo Precision Co.', 'manufacturing', 'Aichi', 'managed'),
+    (e2, 'Demo Care Home',     'care',          'Gifu',  'managed');
+
+  insert into teams (id, employer_id, name) values
+    (ta, e1, 'Line A'), (tb, e1, 'Line B'), (tc, e2, 'Floor 1');
+
+  insert into workers (id, employer_id, team_id, display_name, language, nationality, visa_expiry_date, start_date) values
+    ('00000000-0000-0000-0001-000000000001', e1, ta, 'Linh',   'vi', 'Vietnam',   current_date + 55,  current_date - 150),
+    ('00000000-0000-0000-0001-000000000002', e1, ta, 'Minh',   'vi', 'Vietnam',   current_date + 300, current_date - 400),
+    ('00000000-0000-0000-0001-000000000003', e1, ta, 'Budi',   'id', 'Indonesia', current_date + 250, current_date - 200),
+    ('00000000-0000-0000-0001-000000000004', e1, ta, 'Siti',   'id', 'Indonesia', current_date + 40,  current_date - 320),
+    ('00000000-0000-0000-0001-000000000005', e1, ta, 'Ram',    'ne', 'Nepal',     current_date + 200, current_date - 90),
+    ('00000000-0000-0000-0001-000000000006', e1, ta, 'Sita',   'ne', 'Nepal',     current_date + 320, current_date - 60),
+    ('00000000-0000-0000-0001-000000000007', e1, ta, 'Tuan',   'vi', 'Vietnam',   current_date + 180, current_date - 240),
+    ('00000000-0000-0000-0001-000000000008', e1, tb, 'Hoa',    'vi', 'Vietnam',   current_date + 270, current_date - 130),
+    ('00000000-0000-0000-0001-000000000009', e1, tb, 'Agus',   'id', 'Indonesia', current_date + 150, current_date - 210),
+    ('00000000-0000-0000-0001-000000000010', e1, tb, 'Dewi',   'id', 'Indonesia', current_date + 210, current_date - 75),
+    ('00000000-0000-0000-0001-000000000011', e1, tb, 'Bikash', 'ne', 'Nepal',     current_date + 330, current_date - 45),
+    ('00000000-0000-0000-0001-000000000012', e1, tb, 'Anjali', 'ne', 'Nepal',     current_date + 120, current_date - 280),
+    ('00000000-0000-0000-0001-000000000013', e2, tc, 'Maya',   'ne', 'Nepal',     current_date + 90,  current_date - 100),
+    ('00000000-0000-0000-0001-000000000014', e2, tc, 'Rina',   'id', 'Indonesia', current_date + 260, current_date - 180),
+    ('00000000-0000-0000-0001-000000000015', e2, tc, 'Lan',    'vi', 'Vietnam',   current_date + 45,  current_date - 330);
+
+  -- standard payslip for everyone, last month and this month
+  insert into payslips (worker_id, month, base_pay, overtime_hours, overtime_pay, health_insurance, pension,
+                        employment_insurance, income_tax, resident_tax, dorm_rent, utilities, meals)
+  select w.id, m.month, 190000, 15, 20625, 9500, 17400, 1300, 3800, 5500, 15000, 4000, 0
+  from workers w cross join (values (m1), (m0)) as m(month);
+
+  -- Linh: rent and utilities up, overtime down → net pay ¥168,800 → ¥144,050 (−14.7%)
+  update payslips set base_pay = 200000, overtime_hours = 20, overtime_pay = 27500, health_insurance = 10000,
+         pension = 18300, employment_insurance = 1400, income_tax = 4000, resident_tax = 6000,
+         dorm_rent = 15000, utilities = 4000
+   where worker_id = linh and month = m1;
+  update payslips set base_pay = 200000, overtime_hours = 10, overtime_pay = 13750, health_insurance = 10000,
+         pension = 18300, employment_insurance = 1400, income_tax = 4000, resident_tax = 6000,
+         dorm_rent = 23000, utilities = 7000
+   where worker_id = linh and month = m0;
+  -- Ram: overtime paid without premium → mismatch flag
+  update payslips set overtime_pay = 16500
+   where worker_id = '00000000-0000-0000-0001-000000000005' and month = m0;
+  -- Siti: overtime hours up 47%
+  update payslips set overtime_hours = 22, overtime_pay = 30250
+   where worker_id = '00000000-0000-0000-0001-000000000004' and month = m0;
+
+  -- past check-ins for everyone except Linh (mostly group_only)
+  with c as (
+    insert into checkins (worker_id, created_at)
+    select id, now() - case
+        when id = '00000000-0000-0000-0001-000000000007' then interval '35 days'   -- Tuan: missed
+        when employer_id = e2 then interval '7 days'
+        else interval '9 days' end
+    from workers where id <> linh
+    returning id, worker_id, created_at
+  )
+  insert into checkin_answers (checkin_id, worker_id, topic, score, visibility, created_at)
+  select c.id, c.worker_id, t.topic, 3 + ((right(c.worker_id::text, 2)::int + t.i) % 3), 'group_only', c.created_at
+  from c cross join (values ('pay', 0), ('hours', 1), ('housing', 2), ('supervisor', 3)) as t(topic, i);
+
+  -- Budi shares a pay worry with staff only
+  update checkin_answers set score = 2, visibility = 'staff', comment = 'The tax line is confusing'
+   where worker_id = '00000000-0000-0000-0001-000000000003' and topic = 'pay';
+  -- Hoa: low supervisor score, group_only → must NEVER appear with her name
+  update checkin_answers set score = 2
+   where worker_id = '00000000-0000-0000-0001-000000000008' and topic = 'supervisor';
+
+  -- Linh's previous check-in, 16 days ago (housing 4/5, shared with manager)
+  insert into checkins (worker_id, created_at) values (linh, now() - interval '16 days') returning id into v_c;
+  insert into checkin_answers (checkin_id, worker_id, topic, score, visibility, created_at) values
+    (v_c, linh, 'pay',        3, 'manager',    now() - interval '16 days'),
+    (v_c, linh, 'hours',      4, 'staff',      now() - interval '16 days'),
+    (v_c, linh, 'housing',    4, 'manager',    now() - interval '16 days'),
+    (v_c, linh, 'supervisor', 4, 'group_only', now() - interval '16 days');
+
+  -- Budi asked about income tax this month
+  insert into payslip_questions (payslip_id, worker_id, line_key, text)
+  select id, worker_id, 'income_tax', 'Why is this taken from my pay?'
+  from payslips where worker_id = '00000000-0000-0000-0001-000000000003' and month = m0;
+end $$;
+
+-- demo only: lets the app call these. Remove reset_demo's grant before real use.
+grant execute on function submit_checkin(uuid, jsonb), mark_done(uuid, text, text, text, text),
+  answer_helped(uuid, boolean), team_trends(uuid), reset_demo() to anon, authenticated;
+
+select reset_demo();
+```
+
+### 8.4 Check that it worked
+Run these in the SQL Editor:
+```sql
+select display_name, visa_expiry_date - current_date as visa_days from workers order by 2;   -- 15 rows
+select * from team_trends('00000000-0000-0000-0000-0000000000e1');  -- Line A, Line B, Whole company
+select * from team_trends('00000000-0000-0000-0000-0000000000e2');  -- 0 rows (only 3 workers)
+select * from manager_answers;  -- only Linh's 'manager' answers
+```
+Then confirm the lock: `checkin_answers` has rows in the **Table Editor**, but `supabase.from("checkin_answers").select()` from the app returns `[]`.
+
+---
+
+### 8.5 Auth migration: `supabase/auth-migration.sql`
+Run this after §8.3 to add the `profiles` table and role-based policies. Follow `docs/AUTH_SETUP.md` step by step. Running §8.3 again drops and rebuilds the tables, so run the auth migration again afterwards.
+
+---
+
+## 9. How the app uses Supabase
+
+| Screen action | Call |
+|---|---|
+| Load worker | `supabase.from("workers").select("*, teams(name), employers(name)").eq("id", id).single()` |
+| Payslips (this + last month) | `supabase.from("payslips").select("*").eq("worker_id", id).order("month", { ascending: false }).limit(2)` |
+| Ask about a line | `supabase.from("payslip_questions").insert({ payslip_id, worker_id, line_key, text })` |
+| Submit check-in | `supabase.rpc("submit_checkin", { p_worker: id, p_answers: [{ topic, score, comment, visibility }] })` |
+| Worker feed | `supabase.from("notifications").select("*").eq("worker_id", id).order("created_at", { ascending: false })` |
+| “Did this help?” | `supabase.rpc("answer_helped", { p_action, p_helped })` |
+| Change language | `supabase.from("workers").update({ language }).eq("id", id)` |
+| Employer workers | `supabase.from("workers").select("*").eq("employer_id", eid)` |
+| Employer answers | `supabase.from("manager_answers").select("*").eq("employer_id", eid)` |
+| Staff answers | `supabase.from("staff_answers").select("*")` |
+| Last check-in | `supabase.from("checkin_activity").select("*")` |
+| Past actions | `supabase.from("actions").select("*")` |
+| Mark done | `supabase.rpc("mark_done", { p_worker, p_issue, p_suggested, p_note, p_by: "Manager" })` |
+| Team trends | `supabase.rpc("team_trends", { p_employer: eid })` (empty = show privacy message) |
+| Support record | read the above for one worker, then `supabase.from("support_records").insert({ worker_id, period, created_by })` and `window.print()` |
+| Reset demo | `supabase.rpc("reset_demo")` |
+
+**Live updates (nice to have):** in **Database → Publications**, add `notifications` to `supabase_realtime`. Then Linh’s phone updates the moment the manager clicks Mark done:
+```ts
+supabase.channel("feed")
+  .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications",
+       filter: `worker_id=eq.${id}` }, () => reloadFeed())
+  .subscribe();
+```
+Fallback: refresh every 3 seconds.
+
+### 9.1 `lib/risk.ts` (core logic)
+```ts
+import { OVERTIME_PREMIUM, PAY_CHANGE_ALERT, MISSED_CHECKIN_DAYS } from "./config";
+
+export type Issue = "pay" | "hours" | "housing" | "supervisor" | "missed" | "visa";
+type Answer = { topic: Issue; score: number; created_at: string; comment?: string | null };
+type Payslip = { overtime_hours: number; overtime_pay: number; net_pay: number };
+type Action = { issue_type: Issue; done_at: string };
+
+export const ACTION_TEXT: Record<Issue, string> = {
+  pay: "Sit down for 10 minutes and walk through this month’s payslip together.",
+  housing: "Visit the dorm this week and fix the item raised.",
+  supervisor: "Have a short one-to-one with a bilingual colleague or support staff.",
+  hours: "Review next month’s shift plan with the worker.",
+  missed: "Ask support staff to check in personally.",
+  visa: "Start the renewal paperwork with the support staff member.",
+};
+
+export function scoreWorker(p: {
+  answers: Answer[];               // manager_answers (employer) or staff_answers (staff)
+  thisMonth?: Payslip; lastMonth?: Payslip; hourlyRate: number;
+  lastCheckinAt?: string; visaExpiry?: string; renewalStarted: boolean;
+  actions: Action[]; openQuestions?: number;   // questions only on the staff list
+}) {
+  const sixWeeksAgo = Date.now() - 42 * 864e5;
+  const doneAfter = (issue: Issue, at: string) =>
+    p.actions.some(a => a.issue_type === issue && new Date(a.done_at) > new Date(at));
+  const pts: Record<string, number> = {};
+  const reasons: string[] = [];
+  const add = (issue: Issue, n: number, why: string) => { pts[issue] = (pts[issue] ?? 0) + n; reasons.push(why); };
+
+  // answers: latest and previous per topic
+  const byTopic: Record<string, Answer[]> = {};
+  p.answers.filter(a => +new Date(a.created_at) > sixWeeksAgo)
+    .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
+    .forEach(a => (byTopic[a.topic] ??= []).push(a));
+  for (const [topic, list] of Object.entries(byTopic)) {
+    const [latest, prev] = list;
+    if (doneAfter(topic as Issue, latest.created_at)) continue;
+    if (latest.score <= 2) add(topic as Issue, 3, `${topic} ${latest.score}/5`);
+    if (prev && prev.score - latest.score >= 2) add(topic as Issue, 2, `${topic} dropped ${prev.score}→${latest.score}`);
+  }
+
+  // payroll
+  const t = p.thisMonth, l = p.lastMonth;
+  if (t && l && (l.net_pay - t.net_pay) / l.net_pay > PAY_CHANGE_ALERT)
+    add("pay", 2, `Net pay −${(((l.net_pay - t.net_pay) / l.net_pay) * 100).toFixed(1)}%`);
+  if (t && Math.abs(t.overtime_pay - t.overtime_hours * p.hourlyRate * OVERTIME_PREMIUM) > 500)
+    add("pay", 2, "Overtime pay differs from expected");
+  if (t && l && l.overtime_hours > 0 && (t.overtime_hours - l.overtime_hours) / l.overtime_hours > 0.3)
+    add("hours", 1, `Overtime up ${Math.round(((t.overtime_hours - l.overtime_hours) / l.overtime_hours) * 100)}%`);
+
+  // engagement and visa
+  if (!p.lastCheckinAt || Date.now() - +new Date(p.lastCheckinAt) > MISSED_CHECKIN_DAYS * 864e5)
+    add("missed", 2, "No check-in for 4+ weeks");
+  if (p.visaExpiry && !p.renewalStarted) {
+    const days = Math.ceil((+new Date(p.visaExpiry) - Date.now()) / 864e5);
+    if (days <= 60) add("visa", 2, `Visa ends in ${days} days`);
+  }
+  if (p.openQuestions) add("pay", Math.min(p.openQuestions, 3), `${p.openQuestions} payslip question(s)`);
+
+  const points = Object.values(pts).reduce((s, n) => s + n, 0);
+  const issue = (Object.entries(pts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null) as Issue | null;
+  const level = points >= 6 ? "High" : points >= 3 ? "Medium" : "Low";
+  return { points, level, reasons, issue, action: issue ? ACTION_TEXT[issue] : null };
+}
+```
+
+### 9.2 `lib/i18n/en.json` (structure; copy for `vi`, `id`, `ne`, `ja`)
+```json
+{
+  "payslip": {
+    "title": "My payslip",
+    "changed": "Your pay changed. Here is why.",
+    "notAdvice": "Explanation, not legal advice.",
+    "ask": "Ask about this line",
+    "otMismatch": "Overtime looks different from expected. Ask about it.",
+    "lines": {
+      "base_pay": "Base pay: your normal monthly pay.",
+      "overtime_pay": "Overtime: extra pay for hours beyond your normal hours.",
+      "health_insurance": "Health insurance: pays most of your doctor and hospital costs.",
+      "pension": "Pension: money for retirement. You may get some back when you leave Japan.",
+      "employment_insurance": "Employment insurance: support if you lose your job.",
+      "income_tax": "Income tax: tax to the national government on this month’s pay.",
+      "resident_tax": "Resident tax: tax to your city, based on last year’s income.",
+      "dorm_rent": "Dorm rent: money for your room, taken from your pay.",
+      "utilities": "Utilities: electricity, gas and water for your room.",
+      "meals": "Meals: food provided by the company.",
+      "other": "Other deductions: ask support staff what this is.",
+      "net_pay": "Take-home pay: the money paid into your bank account."
+    }
+  },
+  "checkin": {
+    "title": "Two-minute check-in",
+    "topics": { "pay": "My pay", "hours": "My working hours", "housing": "My housing", "supervisor": "My supervisor" },
+    "visibility": { "group_only": "Only the group trend", "staff": "Support staff", "manager": "My manager" },
+    "offerHelp": "Would you like support staff to help? Only they will see it.",
+    "helped": "Did this help?",
+    "thanks": "Thank you. Your answers help keep your workplace good."
+  },
+  "feed": {
+    "title": "What happened",
+    "actionDone": "Your {issue} feedback was acted on: “{note}”"
+  },
+  "common": { "free": "Free. No ID needed.", "send": "Send", "yes": "Yes", "no": "No" }
+}
+```
+Pension-refund and tax wording is general (**to verify**). Vietnamese, Indonesian and Nepali translations must be checked by a native speaker before the demo.
+
+---
+
+## 10. Screens
+
+| # | Route | Role | Key elements | Data |
+|---|---|---|---|---|
+| H | `/` | All | Role switcher when logged out; role card and redirect when logged in | – |
+| W1 | `/worker/[id]` · header | Worker | Language picker; “Free. No ID needed.” | workers |
+| W2 | Payslip tab | Worker | Change banner, line-by-line text, changed lines highlighted with ±¥, “Ask about this line”, “Explanation, not legal advice” | payslips, payslip_questions |
+| W3 | Check-in tab | Worker | 4 topics × 5 faces, comment, visibility toggle per answer, help offer for low group-only scores, “Did this help?” | rpc submit_checkin, actions |
+| W4 | What happened tab | Worker | Notifications in her language | notifications |
+| E1 | `/employer/[id]` · At-risk | Manager | Rows sorted by points: level text + colour, reasons, one action, ¥0.6–1.2m, Mark done dialog | workers, payslips, manager_answers, checkin_activity, actions |
+| E2 | Visa tab | Manager | 90/60/30-day list | workers |
+| E3 | Team trends tab | Manager | Topic averages per team; privacy message when empty | rpc team_trends |
+| S1 | `/staff` | Staff | Inbox (staff_answers + open questions), staff risk list, “Answer” and “Mark done” | staff_answers, payslip_questions |
+| S2 | `/staff/record/[workerId]` | Staff | Printable support record + Print button | several |
+| A1 | `/admin` | Admin | “Reset demo data” | rpc reset_demo |
+
+**Design:** worker screens are mobile-first (large tap targets, one question per card); employer and staff screens are desktop. Never use colour alone: every risk badge says High / Medium / Low.
+
+---
+
+## 11. Demo data (all fictional; loaded by `reset_demo()`)
+
+| Who | Situation | What it demonstrates |
+|---|---|---|
+| **Linh** (Vietnamese, Line A) | Net pay ¥168,800 → ¥144,050 (−14.7%): dorm rent +¥8,000, utilities +¥3,000, overtime 20h → 10h. Visa ends in 55 days. Last check-in: housing 4/5 shared with manager | The hero journey. **Medium (4 points) before the demo → High (9 points) after her check-in** |
+| Budi (Indonesian) | Pay 2/5 shared with **staff only**; asked about income tax | Shows in the staff inbox, **not** on the employer list |
+| Hoa (Vietnamese, Line B) | Supervisor 2/5, **group_only** | Lowers the Line B trend, but her name never appears anywhere |
+| Ram (Nepali) | Overtime paid without premium | Overtime mismatch flag (Low) |
+| Siti (Indonesian) | Overtime +47%, visa in 40 days | Medium |
+| Tuan (Vietnamese) | Last check-in 35 days ago | “No check-in for 4+ weeks” (Low) |
+| Demo Care Home | 3 workers; Lan’s visa ends in 45 days | **Team trends hidden** (fewer than 5); visa reminder |
+
+Linh’s points after the live check-in (housing 2/5 shared with manager): housing 2/5 (+3) · housing dropped 4→2 (+2) · net pay −14.7% (+2) · visa in 55 days (+2) = **9, High**. Suggested action: “Visit the dorm this week and fix the item raised.”
+
+---
+
+## 12. The 3-minute demo script
+
+Before going on stage: **Admin → Reset demo data**. Open two windows side by side: Linh’s phone view and the Demo Precision manager view.
+
+1. **Manager view (logged in as `manager@demo.local`), quickly:** Linh is **Medium**: net pay −14.7%, visa in 55 days.
+2. **Linh’s phone (logged in as `linh@demo.local`, Vietnamese):** open the payslip. Banner “Your pay changed. Here is why.” Dorm rent +¥8,000, utilities +¥3,000, overtime 20h → 10h, each explained in Vietnamese. Tap **Ask about this line** on dorm rent.
+3. **Check-in:** housing 2/5, comment “10 people share one kitchen”, visibility **My manager**. Supervisor answer: **Only the group trend**. Submit.
+4. **Manager view refreshes:** Linh is now **High**. Reasons: housing 2/5, dropped 4→2, net pay −14.7%, visa 55 days. One action: “Visit the dorm this week and fix the item raised.” Replacement cost at risk ¥0.6–1.2m. Point out that her supervisor answer is **not visible**.
+5. **Mark done:** note “Second kitchen ordered; visit Friday.”
+6. **Linh’s phone:** the notification appears in Vietnamese. Her next check-in will ask “Did this help?”
+7. **Staff console (logged in as `staff@demo.local`):** Linh’s dorm-rent question and Budi’s tax question are in the inbox. Open Linh’s **support record** and click Print.
+8. **Privacy proof:** Demo Care Home → Team trends shows “Not enough workers to show a trend privately.”
+
+**Closing line:** “She got confused, we explained. She had a problem, she told us safely. The boss got one clear action, fixed it, and she saw it. That is how Rootwa keeps workers.”
+
+**Backup:** record a 2-minute screen video of this script the evening before, in case the Wi-Fi fails.
+
+---
+
+## 13. Definition of done
+
+- [ ] `schema.sql` runs cleanly; section 8.4 checks pass.
+- [ ] Worker can switch language and see her payslip explained line by line, changed lines highlighted.
+- [ ] Overtime mismatch and >10% changes are flagged by rules, not AI.
+- [ ] Worker completes a 4-question check-in with visibility per answer, via `submit_checkin`.
+- [ ] `checkin_answers` returns `[]` when queried directly from the app.
+- [ ] `group_only` answers never appear with a name; staff-only answers never appear for the manager.
+- [ ] Team trends hidden for groups under 5 (care home shows the privacy message).
+- [ ] At-risk list shows level as text, reasons, one action and ¥0.6–1.2m.
+- [ ] Mark done notifies the worker in her language; the flag clears; “Did this help?” appears.
+- [ ] Visa reminders at 90/60/30 days.
+- [ ] Support record page prints.
+- [ ] No screen asks for ID; nothing charges a worker.
+- [ ] Deployed on Vercel with a working public link; reset button works.
+
+---
+
+## 14. Metrics (what the pilot measures)
+
+| KPI | Type | How the app measures it | Target (assumption) |
+|---|---|---|---|
+| Paid worker-seats | Commercial | Workers per paying employer | 1,000 managed by Year 3 |
+| Monthly churn | Commercial | Seats cancelled ÷ seats at start of month | ≤ 2% (alarm at 3%) |
+| Check-in response rate | Pilot gate | Check-ins ÷ check-ins due | ≥ 60% |
+| Flags acted on within 14 days | Pilot gate | Actions done ÷ flags raised | ≥ 50% |
+| “Did this help?” = yes | Product | `actions.helped` | Track |
+| Admin hours saved | Pricing proof | Support records × 45 min | ≥ 2.5 h per worker-month |
+| 90-day retention | Social | Still employed at day 90 | ≥ 80% (baseline 69%, Tokiwa foreign placements) |
+| Year-one retention | Social | Still employed at month 12 | ≥ 75% (baseline 65%, Survey A) |
+
+---
+
+## 15. Risks to keep in mind while building
+
+| Risk | Build response |
+|---|---|
+| Workers don’t answer | 2-minute check-in; payslip gives a monthly reason to open the app |
+| Managers don’t act | One action only; cost at risk shown; Mark done visible to the worker |
+| Payroll on paper or Excel | Later: CSV upload and manual entry by staff (demo uses seeded payslips) |
+| Re-identification in small teams | 5+ rule enforced in SQL |
+| Wrong pay explanation | Rules only; premium is a setting; “Explanation, not legal advice” |
+| Demo fails live | Reset button, backup video, test on the venue Wi-Fi |
+| ESD final rules change | Record formats and reminder rules kept configurable |
+
+---
+
+## 16. Team split and schedule
+
+| Member | Builds |
+|---|---|
+| A | Worker app: language picker, payslip explainer (`lib/payslip.ts`), ask-a-line, i18n files |
+| B | Check-in flow (visibility, help offer, “Did this help?”), worker feed, team trends tab |
+| C | Employer dashboard: `lib/risk.ts`, at-risk list, Mark done dialog, visa tab |
+| D | Supabase (`schema.sql`), project setup, `.env.local`, staff console, support record, admin reset, Vercel deploy, demo script |
+
+| Time | Goal |
+|---|---|
+| 0:00–1:00 | D runs `schema.sql` and creates the app; everyone pulls it; empty app deployed to Vercel |
+| 1:00–4:00 | In parallel: A payslip, B check-in, C risk + at-risk list, D staff console |
+| 4:00–5:30 | Join the loop: check-in → at-risk list → Mark done → worker feed |
+| 5:30–6:30 | Visa tab, team trends, support record, styling in Rootwa colours |
+| 6:30–end | Native-speaker check of translations, rehearse the demo script, record backup video. **Code freeze 1 hour before judging** |
+
+---
+
+## 17. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Query returns `[]` but the table has rows | RLS has no policy for that table | Expected for `checkin_answers` and `checkins`. For other tables, check that the section 8.3 policies ran |
+| `permission denied for view` | Missing grant | Re-run the `grant select on manager_answers ...` line |
+| `permission denied for function` | Missing execute grant | Re-run the final `grant execute ...` line |
+| `Could not find the function ... in the schema cache` | Wrong argument names | Use exactly `p_worker`, `p_answers`, `p_issue`, `p_suggested`, `p_note`, `p_by`, `p_action`, `p_helped`, `p_employer` |
+| Security Advisor warns “security definer view” | Intentional (section 8.2) | Leave it for the demo; see section 18 |
+| Env variables undefined | `.env.local` not loaded | Restart `npm run dev`; on Vercel add the variables and redeploy |
+| Payslip months look wrong | Seed months are relative to the day you ran it | Run `select reset_demo();` again on demo day |
+
+---
+
+## 18. After the hackathon (not for Day 2)
+
+- **Logins are now live** (email + password, see §7.4, §8.5 and `docs/AUTH_SETUP.md`). The original sketch was: Supabase Auth (email magic link). Add a `profiles` table (`user_id`, `role`, `employer_id`, `worker_id`) and replace the demo policies, for example:
+  ```sql
+  create policy "worker reads own payslips" on payslips for select to authenticated
+    using (worker_id = (select worker_id from profiles where user_id = auth.uid()));
+  create policy "manager reads own workers" on workers for select to authenticated
+    using (employer_id = (select employer_id from profiles where user_id = auth.uid() and role = 'manager'));
+  ```
+  Make `manager_answers` and `staff_answers` filter by the caller’s role, and **remove** `reset_demo` and its grant.
+- **LINE** login and messages; **CSV payroll upload**; a separate, access-controlled store for any records the support organization must hold (**to verify**), never in the worker app.
+- Phase 2: platform licence for other support organizations; campus module.
+
+---
+
+## 19. Legal and compliance notes (to verify)
+
+Not in the case pack; confirm with an administrative scrivener or lawyer before launch:
+- Requirements to become a registered support organization, and staff qualifications.
+- Staff caps per support staff member (we plan at 42 workers).
+- Required format and frequency of SSW support records and check-ins.
+- Which residence-card data a support organization must hold, and how (APPI covers passports and residence cards: case p. 7).
+- Statutory overtime premium used by the payslip rules (`OVERTIME_PREMIUM`).
+- Pension-refund and tax wording in the payslip explanations.
+
+*Sources: Case 01 pack (Exh. 1–10, Surveys A and B, case p. 5 and p. 7), WS2 business design workshop. All companies, people and figures in the case and in the demo data are fictional.*
