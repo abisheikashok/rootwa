@@ -1,8 +1,8 @@
 -- ============================================================
 -- Rootwa payslip upload migration
--- Run once in Supabase SQL Editor, AFTER the schema (README 8.3)
+-- Run once in Supabase SQL Editor, AFTER supabase/schema.sql
 -- and supabase/auth-migration.sql. Safe to run again.
--- Running README 8.3 again drops the tables: rerun both migrations after it.
+-- Running supabase/schema.sql again drops the tables: rerun both migrations after it.
 -- ============================================================
 
 begin;
