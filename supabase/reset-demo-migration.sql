@@ -2,7 +2,7 @@
 -- Rootwa: what "Reset demo data" does
 -- Run once in Supabase SQL Editor, AFTER auth-migration.sql and
 -- payslip-upload-migration.sql. Safe to run again.
--- Running README 8.3 again restores the old reset: rerun this after it.
+-- Running supabase/schema.sql again restores the old reset: rerun this after it.
 --
 -- Reset keeps companies, teams, workers and logins. It clears all activity,
 -- then reloads sample history (check-ins, team trends, payslips, one payslip
